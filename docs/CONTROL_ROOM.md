@@ -1,0 +1,40 @@
+# AFTERDARK BROTHERHOOD — Control Room
+
+The hosted Control Room is the operator-facing presentation console for the Streamlabs Mobile / OBS overlay.
+
+## Sections
+
+- **Overview:** live relay health, overlay-client count, last successful Chaturbate poll, failure count, and a local operator activity log.
+- **Game Studio:** manually publish game start, update, results, and end cards to the overlay. The Chaturbate game itself continues to run in the App V2 runtime.
+- **Broadcast Alerts:** compose a one-off overlay notice or load a quick transmission template.
+- **Room Systems:** quick-reference links for the existing broadcaster-only `/ab` command center.
+- **Connections:** configure the Worker URL and private `EVENT_INGEST_TOKEN`, test the relay, and inspect health diagnostics.
+
+## Deployment and connection model
+
+- The hosted static page is served by the existing Cloudflare Pages project.
+- The operator console calls the existing Cloudflare Worker `GET /health` and `POST /event` routes.
+- The Worker remains responsible for authenticated publishing and WebSocket fan-out to the overlay.
+- The Chaturbate Events API continues to be polled by the existing Durable Object while an overlay WebSocket client is connected.
+- The Control Room does not introduce a new backend, database, authentication scheme, or secret.
+
+## Credential handling
+
+- The operator event token is stored in browser local storage only after the operator selects **Save on this device**.
+- The token is never placed in a URL, activity log, or visible status text.
+- The overlay WebSocket token is not used by this operator page.
+- The health endpoint is safe to display and does not return secret values.
+- Use a private browser profile or clear saved access when operating from a shared device.
+
+## Important behavior boundaries
+
+The Control Room publishes overlay presentation events. It is not a remote control API for the private Chaturbate App V2 runtime.
+
+- Game cards and result cards are manually published presentation. The page does not determine a winner.
+- Loyalty balances, reward approvals, VIP history, goals, giveaways, and viewer queue remain in the native `/ab` owner command flow.
+- The operator activity list is local to the current page session. It is not a persistent event archive.
+- A successful `POST /event` with zero delivered clients means the relay accepted the event but no overlay WebSocket was connected at that moment.
+
+## Verification
+
+The CI workflow checks `overlay/control.js` with `node --check`. The relay normalization test suite and Chaturbate bundle verifier continue to run unchanged. Browser-level validation should cover desktop and narrow iPhone widths, navigation, health refresh, saving/clearing credentials, game-card publishing, alert publishing, and the no-connected-overlay warning.
