@@ -1,4 +1,4 @@
-const ALLOWED_TYPES = new Set(["tip","viewer","room","notification","game_reveal","winner","goal_update","activity","community","loyalty","vip","retention","overlay_state","game_start","game_update","game_round","game_results","game_end"]);
+const ALLOWED_TYPES = new Set(["effect","tip","viewer","room","notification","game_reveal","winner","goal_update","activity","community","loyalty","vip","retention","overlay_state","game_start","game_update","game_round","game_results","game_end"]);
 const MAX_EVENT_BYTES = 4096;
 
 export default {
