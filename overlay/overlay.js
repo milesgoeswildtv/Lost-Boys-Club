@@ -238,7 +238,7 @@
         title: safeText(data.title, type === "tip" ? "A TIP JUST LANDED" : "AFTERDARK UPDATE", 90),
         message: safeText(data.message || data.detail, "", 180),
         duration: data.duration
-      });
+      }, type);
     } else if (type === "room") {
       $("room-status").textContent = safeText(data.status, "LIVE FROM AFTERDARK", 50);
       $("room-mode").textContent = safeText(data.mode, "THE BROTHERHOOD IS OPEN", 50);
