@@ -169,7 +169,8 @@ document.querySelectorAll("[data-effect]").forEach(function(button){button.addEv
  send("effect",{name:name,duration:Number($("effectDuration").value)||3200,intensity:Number($("effectIntensity").value)||2},"EFFECT: "+name.replace(/_/g," ").toUpperCase());
 });});
 $("clearEffectPreview").addEventListener("click",function(){clearTimeout(previewTimer);var stage=$("effect-preview-stage");stage.className="effect-stage effect-preview";stage.replaceChildren();toast("Local preview cleared.");});
-\nfunction tick(){setText("clock",new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}))}
+
+function tick(){setText("clock",new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}))}
 tick();setInterval(tick,1000);checkHealth(false);setInterval(function(){if(!document.hidden)checkHealth(false)},20000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)checkHealth(false)});
 })();
