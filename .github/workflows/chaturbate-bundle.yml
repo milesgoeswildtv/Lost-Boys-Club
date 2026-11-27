@@ -5,6 +5,7 @@ on:
     paths:
       - "chaturbate/**"
       - "relay/**"
+      - "overlay/**"
       - "scripts/verify-chaturbate-bundle.mjs"
       - ".github/workflows/chaturbate-bundle.yml"
   push:
@@ -15,6 +16,7 @@ on:
     paths:
       - "chaturbate/**"
       - "relay/**"
+      - "overlay/**"
       - "scripts/verify-chaturbate-bundle.mjs"
       - ".github/workflows/chaturbate-bundle.yml"
 
