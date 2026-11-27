@@ -167,11 +167,23 @@ export function normalizeChaturbateEvent(event) {
     const tokens = Math.max(0, Math.floor(Number(tip.tokens) || 0));
     if (!tokens) return null;
     const anonymous = !!tip.isAnon;
+    const tier = tokens >= 1000 ? "legendary" : tokens >= 500 ? "major" : tokens >= 100 ? "heavy" : tokens >= 25 ? "standard" : "small";
+    const tierCopy = {
+      small: { eyebrow: "BROTHERHOOD SUPPORT", duration: 5200 },
+      standard: { eyebrow: "THE ROOM FEELS THAT", duration: 6200 },
+      heavy: { eyebrow: "HEAVY SUPPORT", duration: 7200 },
+      major: { eyebrow: "BIG ENERGY", duration: 8200 },
+      legendary: { eyebrow: "AFTERDARK LEGEND", duration: 9500 }
+    }[tier];
     return { type: "tip", data: {
-      eyebrow: "BROTHERHOOD SUPPORT",
+      eyebrow: tierCopy.eyebrow,
       title: anonymous ? "✦ A MYSTERY TIP LANDED ✦" : "✦ " + name + " SENT SUPPORT ✦",
       message: tokens.toLocaleString("en-US") + " TOKENS · THE AFTERDARK FEELS THAT ONE.",
-      duration: 6500
+      tokens,
+      username: anonymous ? "" : name,
+      anonymous,
+      tier,
+      duration: tierCopy.duration
     }};
   }
 
