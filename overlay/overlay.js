@@ -201,8 +201,9 @@
         if (Number(data.tokens||0) < Math.max(1,Number(preference.minTokens)||1)) return;
         if (preference.duration) data = Object.assign({},data,{duration:preference.duration});
         if (preference.style && preference.style !== "tiered") data = Object.assign({},data,{tier:preference.style});
+      } else if (preference && preference.duration && (type === "viewer" || type === "vip" || type === "notification")) {
+        data = Object.assign({},data,{duration:preference.duration});
       }
-      if ((type === "viewer" || type === "vip") && preference && preference.duration) data = Object.assign({},data,{duration:preference.duration});
     }
     if (type === "effect") {
       runEffect(data);
