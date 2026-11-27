@@ -154,12 +154,12 @@ var previewTimer=null;
 function previewEffect(name){
  var stage=$("effect-preview-stage");if(!stage)return;
  stage.className="effect-stage effect-preview fx-"+name;stage.hidden=false;stage.replaceChildren();
- var labels={glitch_out:"SIGNAL CORRUPTED",red_alert:"ROOM ALERT",static_hit:"SIGNAL INTERFERENCE",blackout:"",system_breach:"SYSTEM BREACH",smoke_bomb:"",coin_rain:"",confetti_chaos:"",spotlight:"",earthquake:"",degen_detected:"DEGEN DETECTED",applause:"MAKE SOME NOISE"};
+ var labels={"velvet_curtain":"VELVET CURTAIN","after_hours":"AFTER HOURS","golden_hour":"GOLDEN HOUR","champagne":"CHAMPAGNE","silk":"SILK","heatwave":"HEATWAVE","soft_spotlight":"SOFT SPOTLIGHT","rose_petals":"ROSE PETALS","private_access":"PRIVATE ACCESS","encore":"THE ENCORE","headliner":"THE HEADLINER","midnight_glow":"MIDNIGHT GLOW"};
  if(labels[name]){var node=document.createElement("div");node.className="fx-message";node.textContent=labels[name];stage.appendChild(node);}
  var intensity=Math.max(1,Math.min(3,Number($("effectIntensity").value)||2));
- if(name==="coin_rain"||name==="confetti_chaos"){
-  var colors=["#f05ac8","#b8f45b","#f5e9ef","#e0bd64","#f16c78"];
-  for(var i=0;i<intensity*8;i++){var p=document.createElement("span");p.className="fx-particle";p.style.left=(Math.random()*96)+"%";p.style.setProperty("--fx-x",(Math.random()*96)+"%");p.style.setProperty("--fx-delay",(Math.random()*.5)+"s");p.style.setProperty("--fx-rot",Math.floor(Math.random()*360)+"deg");p.style.setProperty("--fx-color",colors[i%colors.length]);p.style.setProperty("--fx-time","2s");p.textContent=name==="coin_rain"?"✦":"";stage.appendChild(p);}
+ var count=intensity*5;
+ if(name==="champagne"||name==="golden_hour"||name==="rose_petals"||name==="encore"){
+  for(var i=0;i<count;i++){var p=document.createElement("span");p.className="fx-particle";p.style.left=(Math.random()<.5?Math.random()*13:87+Math.random()*13)+"%";p.style.setProperty("--fx-delay",(Math.random()*.7)+"s");p.style.setProperty("--fx-x",(Math.random()*24-12)+"px");p.textContent=name==="rose_petals"?"✿":name==="champagne"?"·":"✧";stage.appendChild(p);}
  }
  clearTimeout(previewTimer);previewTimer=setTimeout(function(){stage.className="effect-stage effect-preview";stage.replaceChildren();},Math.max(1800,Number($("effectDuration").value)||3200));
 }
