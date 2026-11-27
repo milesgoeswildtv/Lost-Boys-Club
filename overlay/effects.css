@@ -33,3 +33,13 @@
 @media(prefers-reduced-motion:reduce){.effect-stage:before,.effect-stage:after,.effect-stage .fx-particle,.effect-stage .fx-message{animation-duration:.01ms!important;animation-iteration-count:1!important}.effect-stage.fx-earthquake{animation:none!important}}
 
 #afterdark-overlay.effect-shake{animation:fx-shake .12s linear 12}
+
+/* Automatic tip tiers: increasing visual weight without covering the camera. */
+#event-card[data-theme="tip-small"]{border-color:#8ea66c;box-shadow:0 0 24px #b8f45b22}
+#event-card[data-theme="tip-standard"]{border-color:#b8f45b;box-shadow:0 0 38px #b8f45b33}
+#event-card[data-theme="tip-heavy"]{border-color:#d8bd67;box-shadow:0 0 48px #d8bd6744}
+#event-card[data-theme="tip-major"]{border-color:#f05ac8;box-shadow:0 0 58px #f05ac855}
+#event-card[data-theme="tip-legendary"]{border-color:#f5e9ef;box-shadow:0 0 70px #f05ac877,inset 0 0 24px #b8f45b22;animation:tip-legendary-pulse 1.1s ease-in-out 3}
+#event-card[data-theme^="tip-"] .event-title{color:#f5f0f4}
+@keyframes tip-legendary-pulse{0%,100%{filter:brightness(1);transform:translateX(0)}50%{filter:brightness(1.3);transform:translateX(0) scale(1.015)}}
+@media(prefers-reduced-motion:reduce){#event-card[data-theme="tip-legendary"]{animation:none!important}}
