@@ -49,6 +49,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
     <button data-view="games"><span class="ico">▣</span>Game Studio</button>
     <button data-view="alerts"><span class="ico">◈</span>Broadcast Alerts</button>
     <button data-view="effects"><span class="ico">✳</span>Effects Studio</button>
+    <button data-view="designer"><span class="ico">◈</span>Popup Designer</button>
     <button data-view="systems"><span class="ico">⌘</span>Room Systems</button>
     <button data-view="connection"><span class="ico">⌁</span>Connections <span class="nav-meta" id="navHealth">—</span></button>
   </nav>
@@ -151,6 +152,37 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
       <article class="card section-card"><div class="callout"><b>Two trigger paths.</b><p>Manual effects launch here. Automatic Chaturbate alerts continue through the existing feed — tips, viewer arrivals, follows, fan-club joins and other supported events.</p></div></article>
       <article class="card section-card"><div class="system-note">Effects are temporary, pointer-transparent presentation layers. They do not pause Chaturbate, change room state, alter camera capture or modify native controls. Reduced-motion settings are respected.</div></article>
     </div></div>
+  </section>
+
+  <section class="view" id="view-designer">
+    <div class="hero"><div><div class="eyebrow">04 / AUTOMATIC EVENT PRESENTATION</div><h1>POPUP <em>DESIGNER.</em></h1><p>Shape how AFTERDARK reacts to the room. These settings are stored by the existing relay and sync to connected overlays, including after a reconnect.</p></div><div class="hero-mark">THE ROOM MOVES. THE OVERLAY ANSWERS.</div></div>
+    <div class="grid cols">
+      <article class="card section-card">
+        <div class="card-head"><h2>Automatic event controls</h2><span class="tag live" id="designerStatus">LOCAL DEFAULTS</span></div>
+        <div class="system-note">Turn event reactions on or off, set minimum tip amounts, and choose how long each popup stays visible. Disabling a popup never disables the underlying Chaturbate event feed or room feature.</div>
+        <div class="divider"></div>
+        <div class="field-grid">
+          <div class="field"><label for="popupTipEnabled">Tip reactions</label><select id="popupTipEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label for="popupTipMin">Minimum tip (tokens)</label><input id="popupTipMin" type="number" min="1" max="100000" value="1"></div>
+          <div class="field"><label for="popupTipDuration">Tip popup duration</label><select id="popupTipDuration"><option value="4000">4 seconds</option><option value="5500" selected>5.5 seconds</option><option value="7000">7 seconds</option><option value="9000">9 seconds</option><option value="12000">12 seconds</option></select></div>
+          <div class="field"><label for="popupTipStyle">Tip presentation</label><select id="popupTipStyle"><option value="tiered">Tiered (automatic)</option><option value="standard">Standard</option><option value="spotlight">Spotlight</option><option value="minimal">Minimal</option></select></div>
+          <div class="field"><label for="popupViewerEnabled">Viewer arrivals</label><select id="popupViewerEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label for="popupViewerDuration">Arrival duration</label><select id="popupViewerDuration"><option value="3000">3 seconds</option><option value="4500">4.5 seconds</option><option value="6000" selected>6 seconds</option><option value="8000">8 seconds</option></select></div>
+          <div class="field"><label for="popupFollowEnabled">New follows</label><select id="popupFollowEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label for="popupFollowDuration">Follow duration</label><select id="popupFollowDuration"><option value="3000">3 seconds</option><option value="5000" selected>5 seconds</option><option value="7000">7 seconds</option><option value="9000">9 seconds</option></select></div>
+          <div class="field"><label for="popupFanclubEnabled">Fan-club joins</label><select id="popupFanclubEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label for="popupMediaEnabled">Media purchases</label><select id="popupMediaEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label for="popupOtherEnabled">Room notices & departures</label><select id="popupOtherEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label for="popupIntensity">Visual intensity</label><select id="popupIntensity"><option value="1">Subtle</option><option value="2" selected>Balanced</option><option value="3">Bold</option></select></div>
+        </div>
+        <div class="button-row"><button class="btn primary" id="savePopupSettings">Save & sync to overlay</button><button class="btn ghost" id="resetPopupSettings">Reset defaults</button></div>
+        <p class="help">Changes are saved in the existing Durable Object relay, not only this browser. The overlay receives them immediately when connected and again when it reconnects.</p>
+      </article>
+      <div>
+        <article class="card section-card"><div class="card-head"><h2>Presentation preview</h2><span class="tag">LOCAL ONLY</span></div><div class="effect-preview-frame"><div id="popupPreview" class="popup-preview"><span id="popupPreviewEyebrow">AFTERDARK / AUTOMATIC REACTION</span><strong id="popupPreviewTitle">THE ROOM FEELS THAT.</strong><small id="popupPreviewCopy">Your event style preview appears here.</small></div></div><div class="button-row"><button class="btn" id="previewPopupSettings">Preview current style</button></div></article>
+        <article class="card section-card"><div class="callout"><b>Presentation only. No fake room controls.</b><p>These preferences affect overlay popups only. They do not change Chaturbate tipping, fan-club membership, media purchases, follows, goals, or event collection.</p></div></article>
+      </div>
+    </div>
   </section>
 
   <section class="view" id="view-systems">
