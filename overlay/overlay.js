@@ -202,7 +202,7 @@
       return;
     }
     if (popupSettings && type !== "room" && type !== "overlay_state" && type !== "effect" && type !== "overlay_settings") {
-      var eventKey = type === "vip" ? "fanclub" : type === "notification" ? (String(data.eyebrow||"").toLowerCase().indexOf("follow")>=0 ? "follow" : String(data.eyebrow||"").toLowerCase().indexOf("purchase")>=0 ? "media" : "other") : type;
+      var eventKey = type === "vip" ? "fanclub" : type === "notification" ? (String(data.eyebrow||"").toLowerCase().indexOf("follow")>=0 ? "follow" : (String(data.eyebrow||"").toLowerCase().indexOf("purchase")>=0 || String(data.title||"").toLowerCase().indexOf("unlocked content")>=0) ? "media" : "other") : type;
       var preference = popupSettings.events && popupSettings.events[eventKey];
       if (preference && preference.enabled === false) return;
       if (type === "tip" && preference) {
