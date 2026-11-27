@@ -12,6 +12,7 @@
   var gameRemaining = null;
   var socket = null;
   var retryTimer = null;
+  var popupSettings = null;
   var state = {
     goal: { title: "THE NIGHT'S BUSINESS", percent: 0, detail: "WAITING FOR THE NEXT MILESTONE" },
     activity: { title: "NO GAME RUNNING", detail: "THE FLOOR IS YOURS" },
@@ -196,6 +197,21 @@
     var type = safeText(message.type, "", 40).toLowerCase();
     var data = message.data && typeof message.data === "object" ? message.data : message;
 
+    if (type === "overlay_settings") {
+      popupSettings = data && typeof data === "object" ? data : null;
+      return;
+    }
+    if (popupSettings && type !== "room" && type !== "overlay_state" && type !== "effect" && type !== "overlay_settings") {
+      var eventKey = type === "vip" ? "fanclub" : type === "notification" ? (String(data.eyebrow||"").toLowerCase().indexOf("follow")>=0 ? "follow" : String(data.eyebrow||"").toLowerCase().indexOf("purchase")>=0 ? "media" : "other") : type;
+      var preference = popupSettings.events && popupSettings.events[eventKey];
+      if (preference && preference.enabled === false) return;
+      if (type === "tip" && preference) {
+        if (Number(data.tokens||0) < Math.max(1,Number(preference.minTokens)||1)) return;
+        if (preference.duration) data = Object.assign({},data,{duration:preference.duration});
+        if (preference.style && preference.style !== "tiered") data = Object.assign({},data,{tier:preference.style});
+      }
+      if ((type === "viewer" || type === "vip") && preference && preference.duration) data = Object.assign({},data,{duration:preference.duration});
+    }
     if (type === "effect") {
       runEffect(data);
     } else if (type === "game_start" || type === "game_update" || type === "game_round" || type === "game_results") {
