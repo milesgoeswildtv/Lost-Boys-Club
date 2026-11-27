@@ -52,3 +52,9 @@
 .popup-preview.style-standard{border-color:#c9a66b}
 .effect-stage .fx-particle{pointer-events:none}
 @media(prefers-reduced-motion:reduce){.effect-stage:before,.effect-stage:after,.effect-stage .fx-particle,.effect-stage .fx-message{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* Distinct, restrained event identities — all share the same smoked-glass language. */
+#event-card[data-theme="follow"],#event-card[data-theme="notification"]{border-color:rgba(201,166,107,.48)}
+#event-card[data-theme="media"]{border-color:rgba(142,38,62,.8);box-shadow:0 16px 44px rgba(0,0,0,.4),0 0 32px rgba(104,28,48,.3)}
+#event-card[data-theme="fanclub"],#event-card[data-theme="vip"]{border-color:rgba(201,166,107,.8);box-shadow:0 16px 44px rgba(0,0,0,.4),0 0 34px rgba(201,166,107,.18)}
+#event-card[data-theme="goal"]{border-color:rgba(201,166,107,.72)}
