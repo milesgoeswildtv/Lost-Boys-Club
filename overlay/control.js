@@ -170,6 +170,38 @@ document.querySelectorAll("[data-effect]").forEach(function(button){button.addEv
 });});
 $("clearEffectPreview").addEventListener("click",function(){clearTimeout(previewTimer);var stage=$("effect-preview-stage");stage.className="effect-stage effect-preview";stage.replaceChildren();toast("Local preview cleared.");});
 
+
+var DEFAULT_POPUP_SETTINGS={events:{tip:{enabled:true,minTokens:1,duration:5500,style:"tiered"},viewer:{enabled:true,duration:6000},follow:{enabled:true,duration:5000},fanclub:{enabled:true},media:{enabled:true},other:{enabled:true}},intensity:2};
+function popupSettingsFromForm(){
+ return {events:{
+  tip:{enabled:$("popupTipEnabled").value==="true",minTokens:Math.max(1,Math.min(100000,Number($("popupTipMin").value)||1)),duration:Number($("popupTipDuration").value)||5500,style:$("popupTipStyle").value},
+  viewer:{enabled:$("popupViewerEnabled").value==="true",duration:Number($("popupViewerDuration").value)||6000},
+  follow:{enabled:$("popupFollowEnabled").value==="true",duration:Number($("popupFollowDuration").value)||5000},
+  fanclub:{enabled:$("popupFanclubEnabled").value==="true"},
+  media:{enabled:$("popupMediaEnabled").value==="true"},
+  other:{enabled:$("popupOtherEnabled").value==="true"}
+ },intensity:Number($("popupIntensity").value)||2};
+}
+function fillPopupSettings(settings){
+ settings=settings&&settings.events?settings:DEFAULT_POPUP_SETTINGS;
+ var e=settings.events||{},tip=e.tip||{},viewer=e.viewer||{},follow=e.follow||{};
+ $("popupTipEnabled").value=String(tip.enabled!==false);$("popupTipMin").value=tip.minTokens||1;$("popupTipDuration").value=String(tip.duration||5500);$("popupTipStyle").value=tip.style||"tiered";
+ $("popupViewerEnabled").value=String(viewer.enabled!==false);$("popupViewerDuration").value=String(viewer.duration||6000);
+ $("popupFollowEnabled").value=String(follow.enabled!==false);$("popupFollowDuration").value=String(follow.duration||5000);
+ $("popupFanclubEnabled").value=String(!e.fanclub||e.fanclub.enabled!==false);$("popupMediaEnabled").value=String(!e.media||e.media.enabled!==false);$("popupOtherEnabled").value=String(!e.other||e.other.enabled!==false);
+ $("popupIntensity").value=String(settings.intensity||2);
+}
+function previewPopup(){
+ var style=$("popupTipStyle").value,box=$("popupPreview");box.className="popup-preview style-"+style;
+ $("popupPreviewEyebrow").textContent="AFTERDARK / "+style.toUpperCase()+" REACTION";
+ $("popupPreviewTitle").textContent=style==="minimal"?"SUPPORT RECEIVED":style==="spotlight"?"THE ROOM FEELS THAT.":"✦ A LEGENDARY TIP LANDED ✦";
+ $("popupPreviewCopy").textContent="1,000 TOKENS · PREVIEW ONLY";
+}
+$("savePopupSettings").addEventListener("click",function(){var settings=popupSettingsFromForm();send("overlay_settings",settings,"SAVED AUTOMATIC POPUP SETTINGS").then(function(ok){if(ok)setText("designerStatus","SYNC REQUEST SENT");});});
+$("resetPopupSettings").addEventListener("click",function(){fillPopupSettings(DEFAULT_POPUP_SETTINGS);previewPopup();toast("Default popup settings loaded. Save to sync them.");});
+$("previewPopupSettings").addEventListener("click",previewPopup);
+fillPopupSettings(DEFAULT_POPUP_SETTINGS);previewPopup();
+
 function tick(){setText("clock",new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}))}
 tick();setInterval(tick,1000);checkHealth(false);setInterval(function(){if(!document.hidden)checkHealth(false)},20000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)checkHealth(false)});
