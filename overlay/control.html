@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark">\n<link rel="stylesheet" href="./effects.css">
 <title>AFTERDARK BROTHERHOOD — Control Room</title>
 <style>
 :root{color-scheme:dark;--bg:#09090b;--panel:#111115;--panel2:#17171c;--line:#292930;--line2:#3b303b;--text:#f4f1f4;--muted:#a29ba5;--soft:#c9c2cb;--pink:#f05ac8;--acid:#b8f45b;--red:#f16c78;--blue:#8bb8ff;--radius:15px;--shadow:0 18px 50px #0007}
@@ -34,7 +34,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 @media(max-width:1050px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}.sidebar{width:214px}.app{grid-template-columns:214px minmax(0,1fr)}}
 @media(max-width:700px){.app{display:block}.sidebar{position:sticky;top:0;width:auto;height:auto;padding:10px 12px 9px;border-right:0;border-bottom:1px solid #ffffff14;background:#0b0a0ff5;backdrop-filter:blur(18px)}.brand{display:none}.mobile-brand{display:flex;align-items:center;justify-content:space-between;margin:0 2px 9px}.mobile-brand b{font-size:10px;letter-spacing:.14em}.mobile-brand small{font-size:9px;color:var(--muted)}.nav-label,.side-bottom{display:none}.nav{display:flex;gap:5px;overflow:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{flex:0 0 auto;width:auto;padding:8px 10px;font-size:10px;gap:7px}.nav .ico{font-size:12px;width:auto}.nav .nav-meta{display:none}.main{padding:17px 14px 45px}.topbar{margin-bottom:18px}.hero{display:block;margin-bottom:18px}.hero-mark{display:none}.hero h1{font-size:31px}.hero p{font-size:11px}.stats{gap:8px}.stat{padding:13px}.stat-value{font-size:22px}.stat-label{font-size:8px}.section-card{padding:15px}.field-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.clock{display:none}}
 @media(max-width:380px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.connection-pill{font-size:8px;padding:7px 8px}.quick-grid{grid-template-columns:1fr}}
-</style>
+.effect-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.effect-tile{min-width:0;padding:12px;border:1px solid #302b34;border-radius:10px;background:#ffffff04}.effect-icon{display:block;color:var(--pink);font-size:17px;margin-bottom:8px}.effect-tile b{display:block;font-size:10px;letter-spacing:.1em}.effect-tile small{display:block;min-height:30px;margin:5px 0 10px;color:var(--muted);font-size:9px;line-height:1.5}.effect-actions{display:flex;gap:6px;flex-wrap:wrap}.effect-actions .btn{flex:1;padding:8px 7px;font-size:8px}.effect-preview-frame{position:relative;min-height:210px;overflow:hidden;border:1px solid #3a303a;border-radius:12px;background:radial-gradient(ellipse at 50% 50%,#352033,#09090b 70%);display:grid;place-items:center}.effect-preview-label{color:#a89eaa;font-size:9px;letter-spacing:.2em;font-weight:900;text-align:center}@media(max-width:700px){.effect-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:380px){.effect-grid{grid-template-columns:1fr}}\n</style>
 </head>
 <body>
 <div class="app">
@@ -45,7 +45,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
   <nav class="nav" aria-label="Control Room sections">
     <button class="active" data-view="dashboard"><span class="ico">⌂</span>Overview</button>
     <button data-view="games"><span class="ico">▣</span>Game Studio</button>
-    <button data-view="alerts"><span class="ico">◈</span>Broadcast Alerts</button>
+    <button data-view="alerts"><span class="ico">◈</span>Broadcast Alerts</button>\n    <button data-view="effects"><span class="ico">✳</span>Effects Studio</button>
     <button data-view="systems"><span class="ico">⌘</span>Room Systems</button>
     <button data-view="connection"><span class="ico">⌁</span>Connections <span class="nav-meta" id="navHealth">—</span></button>
   </nav>
@@ -123,7 +123,33 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
     </div>
   </section>
 
-  <section class="view" id="view-systems">
+  
+  <section class="view" id="view-effects">
+    <div class="hero"><div><div class="eyebrow">03 / LIVE BROADCAST FX</div><h1>EFFECTS <em>STUDIO.</em></h1><p>Preview effects here first, then launch them through the existing transparent Streamlabs overlay.</p></div><div class="hero-mark">MAKE THE ROOM FEEL ALIVE.</div></div>
+    <div class="grid cols"><div><article class="card section-card">
+      <div class="card-head"><h2>Effect controls</h2><span class="tag live">MANUAL TRIGGER</span></div>
+      <div class="field-grid"><div class="field"><label for="effectDuration">Effect duration</label><select id="effectDuration"><option value="1800">Quick hit · 1.8 sec</option><option value="3200" selected>Standard · 3.2 sec</option><option value="5200">Long · 5.2 sec</option><option value="7500">Extended · 7.5 sec</option></select></div><div class="field"><label for="effectIntensity">Intensity</label><select id="effectIntensity"><option value="1">Low</option><option value="2" selected>Medium</option><option value="3">Maximum chaos</option></select></div></div>
+      <div class="divider"></div><div class="effect-grid">
+        <article class="effect-tile"><span class="effect-icon">▧</span><b>GLITCH OUT</b><small>Digital tearing and signal corruption.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="glitch_out">Preview</button><button class="btn primary" data-effect="glitch_out">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">⚠</span><b>RED ALERT</b><small>Red warning wash and flashing borders.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="red_alert">Preview</button><button class="btn primary" data-effect="red_alert">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">▤</span><b>STATIC HIT</b><small>A burst of harsh TV interference.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="static_hit">Preview</button><button class="btn primary" data-effect="static_hit">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">◼</span><b>BLACKOUT</b><small>A short cinematic drop into darkness.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="blackout">Preview</button><button class="btn primary" data-effect="blackout">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">⌁</span><b>SYSTEM BREACH</b><small>A corrupted system message takes over.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="system_breach">Preview</button><button class="btn primary" data-effect="system_breach">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">☁</span><b>SMOKE BOMB</b><small>Thick smoke rolls through the frame.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="smoke_bomb">Preview</button><button class="btn primary" data-effect="smoke_bomb">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">✦</span><b>COIN RAIN</b><small>Gold marks rain over the broadcast.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="coin_rain">Preview</button><button class="btn primary" data-effect="coin_rain">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">✺</span><b>CONFETTI CHAOS</b><small>A ridiculous celebration explosion.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="confetti_chaos">Preview</button><button class="btn primary" data-effect="confetti_chaos">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">◉</span><b>SPOTLIGHT</b><small>A dramatic beam punches through the dark.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="spotlight">Preview</button><button class="btn primary" data-effect="spotlight">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">〰</span><b>EARTHQUAKE</b><small>A short, controlled frame shake.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="earthquake">Preview</button><button class="btn primary" data-effect="earthquake">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">☠</span><b>DEGEN DETECTED</b><small>A giant Brotherhood interruption.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="degen_detected">Preview</button><button class="btn primary" data-effect="degen_detected">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">✧</span><b>APPLAUSE</b><small>Give the room its dramatic moment.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="applause">Preview</button><button class="btn primary" data-effect="applause">Launch</button></div></article>
+      </div><div class="button-row"><button class="btn danger" id="clearEffectPreview">Clear preview</button><span class="help">Preview is local. Launch sends the effect to the live overlay.</span></div>
+    </article></div><div>
+      <article class="card section-card"><div class="card-head"><h2>Live effect preview</h2><span class="tag">LOCAL ONLY</span></div><div class="effect-preview-frame"><div id="effect-preview-stage" class="effect-stage effect-preview" aria-hidden="true"></div><div class="effect-preview-label">AFTERDARK / BROADCAST FX</div></div><p class="help">Preview never sends anything to the stream. Launch is a separate action.</p></article>
+      <article class="card section-card"><div class="callout"><b>Two trigger paths.</b><p>Manual effects launch here. Automatic Chaturbate alerts continue through the existing feed — tips, viewer arrivals, follows, fan-club joins and other supported events.</p></div></article>
+      <article class="card section-card"><div class="system-note">Effects are temporary, pointer-transparent presentation layers. They do not pause Chaturbate, change room state, alter camera capture or modify native controls. Reduced-motion settings are respected.</div></article>
+    </div></div>
+  </section>
+\n  <section class="view" id="view-systems">
     <div class="hero"><div><div class="eyebrow">03 / NATIVE ROOM OPERATIONS</div><h1>ROOM <em>SYSTEMS.</em></h1><p>These features run inside the Chaturbate App V2 environment. Use the broadcaster-only /ab command center in your room chat to operate their real state.</p></div></div>
     <div class="grid cols">
       <article class="card section-card"><div class="card-head"><h2>Brotherhood command map</h2><span class="tag">OWNER CHAT</span></div>
