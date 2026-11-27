@@ -149,6 +149,27 @@ $("save").addEventListener("click",function(){
 $("forget").addEventListener("click",function(){localStorage.removeItem("afterdark.relay");localStorage.removeItem("afterdark.eventToken");$("token").value="";$("relay").value=DEFAULT_RELAY;toast("Saved operator access cleared from this browser.");});
 $("relay").value=localStorage.getItem("afterdark.relay")||DEFAULT_RELAY;
 $("token").value=localStorage.getItem("afterdark.eventToken")||"";
+
+var previewTimer=null;
+function previewEffect(name){
+ var stage=$("effect-preview-stage");if(!stage)return;
+ stage.className="effect-stage effect-preview fx-"+name;stage.hidden=false;stage.replaceChildren();
+ var labels={glitch_out:"SIGNAL CORRUPTED",red_alert:"ROOM ALERT",static_hit:"SIGNAL INTERFERENCE",blackout:"",system_breach:"SYSTEM BREACH",smoke_bomb:"",coin_rain:"",confetti_chaos:"",spotlight:"",earthquake:"",degen_detected:"DEGEN DETECTED",applause:"MAKE SOME NOISE"};
+ if(labels[name]){var node=document.createElement("div");node.className="fx-message";node.textContent=labels[name];stage.appendChild(node);}
+ var intensity=Math.max(1,Math.min(3,Number($("effectIntensity").value)||2));
+ if(name==="coin_rain"||name==="confetti_chaos"){
+  var colors=["#f05ac8","#b8f45b","#f5e9ef","#e0bd64","#f16c78"];
+  for(var i=0;i<intensity*8;i++){var p=document.createElement("span");p.className="fx-particle";p.style.left=(Math.random()*96)+"%";p.style.setProperty("--fx-x",(Math.random()*96)+"%");p.style.setProperty("--fx-delay",(Math.random()*.5)+"s");p.style.setProperty("--fx-rot",Math.floor(Math.random()*360)+"deg");p.style.setProperty("--fx-color",colors[i%colors.length]);p.style.setProperty("--fx-time","2s");p.textContent=name==="coin_rain"?"✦":"";stage.appendChild(p);}
+ }
+ clearTimeout(previewTimer);previewTimer=setTimeout(function(){stage.className="effect-stage effect-preview";stage.replaceChildren();},Math.max(1800,Number($("effectDuration").value)||3200));
+}
+document.querySelectorAll("[data-effect-preview]").forEach(function(button){button.addEventListener("click",function(){previewEffect(button.getAttribute("data-effect-preview"));});});
+document.querySelectorAll("[data-effect]").forEach(function(button){button.addEventListener("click",function(){
+ var name=button.getAttribute("data-effect");
+ send("effect",{name:name,duration:Number($("effectDuration").value)||3200,intensity:Number($("effectIntensity").value)||2},"EFFECT: "+name.replace(/_/g," ").toUpperCase());
+});});
+$("clearEffectPreview").addEventListener("click",function(){clearTimeout(previewTimer);var stage=$("effect-preview-stage");stage.className="effect-stage effect-preview";stage.replaceChildren();toast("Local preview cleared.");});
+
 function tick(){setText("clock",new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}))}
 tick();setInterval(tick,1000);checkHealth(false);setInterval(function(){if(!document.hidden)checkHealth(false)},20000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)checkHealth(false)});

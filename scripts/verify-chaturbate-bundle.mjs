@@ -20,6 +20,7 @@ const required = [
   "overlay/index.html",
   "overlay/overlay.js",
   "overlay/styles.css",
+  "overlay/effects.css",
   "relay/worker.js",
   "relay/wrangler.toml"
 ];
