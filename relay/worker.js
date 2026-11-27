@@ -1,4 +1,4 @@
-const ALLOWED_TYPES = new Set(["effect","tip","viewer","room","notification","game_reveal","winner","goal_update","activity","community","loyalty","vip","retention","overlay_state","game_start","game_update","game_round","game_results","game_end"]);
+const ALLOWED_TYPES = new Set(["effect","tip","viewer","room","notification","game_reveal","winner","goal_update","activity","community","loyalty","vip","retention","overlay_state","game_start","game_update","game_round","game_results","game_end","overlay_settings"]);
 const MAX_EVENT_BYTES = 4096;
 
 export default {
@@ -78,6 +78,9 @@ export class AfterdarkRelay {
       let event;
       try { event = JSON.parse(raw); } catch (error) { return new Response("Invalid JSON", { status: 400 }); }
       if (!event || !ALLOWED_TYPES.has(event.type) || !event.data || typeof event.data !== "object") return new Response("Unsupported event", { status: 400 });
+      if (event.type === "overlay_settings") {
+        await this.state.storage.put("overlaySettings", event.data);
+      }
       this.broadcast(event);
       return Response.json({ ok: true, type: event.type, deliveredTo: this.state.getWebSockets().length });
     }
@@ -85,6 +88,8 @@ export class AfterdarkRelay {
     const pair = new WebSocketPair(), client = pair[0], server = pair[1];
     this.state.acceptWebSocket(server);
     server.send(JSON.stringify({ type: "room", data: { status: "AFTERDARK CONNECTED", mode: this.env.CB_EVENTS_URL ? "LIVE EVENT FEED CONNECTING" : "OPERATOR CONTROL CONNECTED" } }));
+    const savedSettings = await this.state.storage.get("overlaySettings");
+    if (savedSettings) server.send(JSON.stringify({ type: "overlay_settings", data: savedSettings }));
     if (this.env.CB_EVENTS_URL) await this.ensureAlarm();
     return new Response(null, { status: 101, webSocket: client });
   }
