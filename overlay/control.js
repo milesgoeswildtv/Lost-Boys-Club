@@ -194,8 +194,8 @@ function fillPopupSettings(settings){
 function previewPopup(){
  var style=$("popupTipStyle").value,box=$("popupPreview");box.className="popup-preview style-"+style;
  $("popupPreviewEyebrow").textContent="AFTERDARK / "+style.toUpperCase()+" REACTION";
- $("popupPreviewTitle").textContent=style==="minimal"?"SUPPORT RECEIVED":style==="spotlight"?"THE ROOM FEELS THAT.":"✦ A LEGENDARY TIP LANDED ✦";
- $("popupPreviewCopy").textContent="1,000 TOKENS · PREVIEW ONLY";
+ $("popupPreviewTitle").textContent=style==="minimal"?"A QUIET THANK YOU":style==="spotlight"?"A MOMENT WORTH NOTICING":"A GENEROUS MOMENT, REMEMBERED";
+ $("popupPreviewCopy").textContent="AFTERDARK · PRIVATE HOURS · PREVIEW ONLY";
 }
 $("savePopupSettings").addEventListener("click",function(){var settings=popupSettingsFromForm();send("overlay_settings",settings,"SAVED AUTOMATIC POPUP SETTINGS").then(function(ok){if(ok)setText("designerStatus","SYNC REQUEST SENT");});});
 $("resetPopupSettings").addEventListener("click",function(){fillPopupSettings(DEFAULT_POPUP_SETTINGS);previewPopup();toast("Default popup settings loaded. Save to sync them.");});
