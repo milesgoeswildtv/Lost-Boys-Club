@@ -5,7 +5,8 @@
   root.dataset.initialized = "true";
 
   var $ = function (id) { return document.getElementById(id); };
-  var eventTimer = null;\n  var effectTimer = null;
+  var eventTimer = null;
+  var effectTimer = null;
   var gameHideTimer = null;
   var gameClockTimer = null;
   var gameRemaining = null;
@@ -35,7 +36,8 @@
     $("event-eyebrow").textContent = safeText(payload.eyebrow, "AFTERDARK TRANSMISSION", 48);
     $("event-title").textContent = safeText(payload.title, "THE NIGHT IS JUST GETTING STARTED", 90);
     $("event-copy").textContent = safeText(payload.message, "", 180);
-    card.dataset.theme = theme || "standard";\n    card.classList.add("visible");
+    card.dataset.theme = theme || "standard";
+    card.classList.add("visible");
     clearTimeout(eventTimer);
     eventTimer = setTimeout(function () { card.classList.remove("visible"); card.dataset.theme = "standard"; }, Math.max(2500, Math.min(15000, Number(payload.duration) || 6500)));
   }
@@ -188,12 +190,15 @@
       stage.replaceChildren();
     }, duration);
   }
-\n  function applyEvent(message) {
+
+  function applyEvent(message) {
     if (!message || typeof message !== "object") return;
     var type = safeText(message.type, "", 40).toLowerCase();
     var data = message.data && typeof message.data === "object" ? message.data : message;
 
-    if (type === "effect") {\n      runEffect(data);\n    } else if (type === "game_start" || type === "game_update" || type === "game_round" || type === "game_results") {
+    if (type === "effect") {
+      runEffect(data);
+    } else if (type === "game_start" || type === "game_update" || type === "game_round" || type === "game_results") {
       clearTimeout(gameHideTimer);
       var gameData = data;
       renderGame(gameData, type === "game_start");
