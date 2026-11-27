@@ -1,38 +1,159 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>AFTERDARK — OBS Control</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="color-scheme" content="dark">
+<title>AFTERDARK BROTHERHOOD — Control Room</title>
 <style>
-:root{color-scheme:dark;--pink:#ff55c7;--acid:#a6ff35;--bg:#08060b;--muted:#aaa3b1}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#291025 0,transparent 42%),var(--bg);color:#f4edf4;font:14px Arial,sans-serif;min-height:100vh}
-main{max-width:900px;margin:0 auto;padding:28px 18px 60px}.kicker{color:var(--acid);letter-spacing:.25em;font-size:10px}.brand{font:700 28px Georgia,serif;margin:8px 0 4px}.brand b{color:var(--pink)}.intro{color:#c8bdc8;line-height:1.5;max-width:680px}
-.panel{background:rgba(21,16,25,.94);border:1px solid rgba(255,85,199,.45);padding:18px;margin-top:18px;box-shadow:0 0 22px #ff55c710}
-h2{font:700 14px Georgia,serif;letter-spacing:.12em;color:var(--pink);margin:0 0 14px}
-label{display:block;color:var(--muted);font-size:11px;letter-spacing:.12em;margin:12px 0 6px}
-input,select,textarea{width:100%;border:1px solid #574052;background:#09070c;color:#fff;padding:11px;border-radius:2px;font:14px Arial}
-textarea{min-height:76px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.buttons{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
-button{border:1px solid var(--pink);background:#260e22;color:#fff;padding:12px 15px;font-weight:700;letter-spacing:.08em;cursor:pointer}
-button.primary{background:var(--pink);color:#160811}button.end{border-color:#777;background:#17151a}button:disabled{opacity:.5;cursor:wait}
-.status{margin-top:12px;padding:12px;background:#09070c;border-left:3px solid var(--acid);color:#d7d0d8;white-space:pre-wrap;min-height:42px}
-.note{font-size:12px;color:var(--muted);line-height:1.5}.warning{color:#ffd2ef}.tag{display:inline-block;color:var(--acid);border:1px solid #59732d;padding:4px 7px;font-size:10px;letter-spacing:.1em}
-@media(max-width:600px){.grid{grid-template-columns:1fr}.brand{font-size:23px}}
-</style></head>
-<body><main>
-<div class="kicker">AFTERDARK BROTHERHOOD · BROADCASTER TOOLS</div><div class="brand">OBS <b>CONTROL ROOM</b></div>
-<p class="intro">This is the laptop-side operator panel. It sends game-window and event updates to the hosted overlay in Streamlabs Mobile or OBS. Your Chaturbate games still run in the room; this panel controls what the audience sees in the overlay.</p>
-<div class="panel"><h2>01 · CONNECT THE CONTROL ROOM</h2>
-<div class="grid"><div><label for="relay">RELAY WORKER URL</label><input id="relay" placeholder="https://your-worker.workers.dev"></div><div><label for="token">OPERATOR EVENT TOKEN</label><input id="token" type="password" placeholder="Paste the private event token"></div></div>
-<div class="buttons"><button id="test">TEST CONNECTION</button><button id="save">SAVE ON THIS LAPTOP</button><button id="forget" class="end">CLEAR SAVED ACCESS</button></div>
-<p class="note warning">Keep the operator token private. Do not put it in OBS, a public chat message, or a screenshot. It is stored only in this browser's local storage.</p></div>
-<div class="panel"><h2>02 · GAME WINDOW</h2>
-<label for="game">GAME</label><select id="game">
-<option>Codebreaker</option><option>Word Scramble</option><option>Dirty Would You Rather</option><option>Position Impossible</option><option>Dirty Charades</option><option>Guess the Number</option><option>One Word Story</option><option>Afterdark Dare Deck</option><option>Caption Clash</option><option>Higher or Lower</option><option>Couple Trivia</option><option>Custom</option></select>
-<div class="grid"><div><label for="seconds">COUNTDOWN (SECONDS)</label><input id="seconds" type="number" min="0" max="3600" value="75"></div><div><label for="round">ROUND LABEL</label><input id="round" value="1"></div></div>
-<label for="prompt">PROMPT / QUESTION</label><textarea id="prompt" placeholder="What viewers should see on screen"></textarea>
-<label for="instructions">HOW TO PLAY / CHAT COMMAND</label><input id="instructions" placeholder="Example: Submit !word followed by your answer.">
-<label for="detail">SMALL DETAIL (OPTIONAL)</label><input id="detail" placeholder="Example: First correct answer wins">
-<div class="buttons"><button class="primary" data-action="game_start">OPEN GAME WINDOW</button><button data-action="game_update">UPDATE WINDOW</button><button data-action="game_results">SHOW RESULTS</button><button data-action="game_end">END GAME</button><button class="end" data-action="close">CLOSE WINDOW</button></div></div>
-<div class="panel"><h2>03 · ROOM ALERT</h2>
-<div class="grid"><div><label for="eyebrow">CATEGORY</label><input id="eyebrow" value="AFTERDARK TRANSMISSION"></div><div><label for="alertTitle">HEADLINE</label><input id="alertTitle" value="THE NIGHT IS JUST GETTING STARTED"></div></div>
-<label for="message">MESSAGE</label><textarea id="message" placeholder="Alert message"></textarea><div class="buttons"><button id="sendAlert" class="primary">SEND ALERT TO STREAM</button></div></div>
-<div class="status" id="status"><span class="tag">NOT CONNECTED</span> Enter the Worker URL and private event token to begin.</div>
-<p class="note">This panel can display game lifecycle states, but it does not yet read hidden game-engine state or automatically decide winners. Automatic synchronization from every Chaturbate game is a separate integration step.</p>
-</main><script src="./control.js"></script></body></html>
+:root{color-scheme:dark;--bg:#09090b;--panel:#111115;--panel2:#17171c;--line:#292930;--line2:#3b303b;--text:#f4f1f4;--muted:#a29ba5;--soft:#c9c2cb;--pink:#f05ac8;--acid:#b8f45b;--red:#f16c78;--blue:#8bb8ff;--radius:15px;--shadow:0 18px 50px #0007}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 76% -12%,#382035 0,transparent 36%),radial-gradient(ellipse at 8% 40%,#17151b 0,transparent 34%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acid);outline-offset:2px}
+.app{min-height:100vh;display:grid;grid-template-columns:244px minmax(0,1fr)}.sidebar{position:sticky;top:0;height:100vh;padding:25px 16px 18px;border-right:1px solid #ffffff12;background:#0c0b0feF;display:flex;flex-direction:column;z-index:5}
+.brand{padding:4px 12px 25px}.brand-mark{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.16em;font-size:13px}.mark{width:30px;height:30px;border:1px solid var(--pink);display:grid;place-items:center;color:var(--pink);font:900 17px Georgia;transform:rotate(-5deg);box-shadow:3px 3px 0 #a6ff3530}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.24em;margin:9px 0 0 40px}
+.nav-label{padding:9px 12px;color:#716a75;font-size:9px;letter-spacing:.2em;font-weight:800}.nav{display:grid;gap:5px}.nav button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:1px solid transparent;background:transparent;color:#aaa3ae;text-align:left;border-radius:9px;font-size:12px;font-weight:700;transition:.18s}.nav button:hover{background:#ffffff08;color:white}.nav button.active{background:linear-gradient(100deg,#f05ac81c,#f05ac805);border-color:#f05ac83d;color:#fff}.nav .ico{width:19px;text-align:center;color:var(--pink);font-size:15px}.nav .nav-meta{margin-left:auto;font-size:9px;color:#79717d}
+.side-bottom{margin-top:auto;padding:14px 12px;border:1px solid var(--line);border-radius:11px;background:#ffffff04}.side-bottom b{display:block;font-size:10px;letter-spacing:.12em}.side-bottom p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
+.main{min-width:0;padding:24px clamp(16px,3vw,42px) 60px;max-width:1600px;width:100%;margin:0 auto}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px}.crumb{font-size:10px;color:var(--muted);letter-spacing:.18em;text-transform:uppercase}.top-actions{display:flex;align-items:center;gap:10px}.clock{font-variant-numeric:tabular-nums;color:var(--muted);font-size:11px}.connection-pill{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--line);border-radius:99px;background:#ffffff05;font-size:10px;letter-spacing:.1em;font-weight:800}.dot{width:7px;height:7px;border-radius:50%;background:#777;box-shadow:0 0 0 4px #7772}.dot.good{background:var(--acid);box-shadow:0 0 0 4px #b8f45b20}.dot.bad{background:var(--red);box-shadow:0 0 0 4px #f16c7820}
+.view{display:none;animation:appear .22s ease}.view.active{display:block}@keyframes appear{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+.eyebrow{color:var(--acid);font-size:9px;letter-spacing:.24em;font-weight:900;text-transform:uppercase}.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:22px;margin:8px 0 23px}.hero h1{margin:7px 0 8px;font-size:clamp(27px,4vw,43px);line-height:1.04;letter-spacing:-.045em;font-weight:850}.hero h1 em{font-style:normal;color:var(--pink)}.hero p{max-width:620px;margin:0;color:var(--muted);font-size:12px;line-height:1.7}.hero-mark{font:italic 700 12px Georgia;color:#d3c6d1;border-bottom:1px solid var(--pink);padding:0 0 7px 18px;white-space:nowrap}
+.grid{display:grid;gap:13px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}.card{background:linear-gradient(145deg,#17161c,#101014);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 8px 30px #0002;min-width:0}.stat{padding:16px 17px;position:relative;overflow:hidden}.stat:after{content:"";position:absolute;width:80px;height:80px;right:-32px;top:-38px;border:1px solid #ffffff0d;border-radius:50%;box-shadow:0 0 0 12px #ffffff04,0 0 0 24px #ffffff03}.stat-label{color:var(--muted);font-size:9px;letter-spacing:.15em;font-weight:800}.stat-value{font-size:25px;font-weight:850;letter-spacing:-.04em;margin:7px 0 1px;font-variant-numeric:tabular-nums}.stat-note{color:#827b86;font-size:10px}.accent{color:var(--acid)}.pink{color:var(--pink)}.red{color:var(--red)}
+.cols{grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr);align-items:start}.section-card{padding:19px;margin-bottom:14px}.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.card-head h2{margin:0;font-size:12px;letter-spacing:.13em;text-transform:uppercase}.subtle{color:var(--muted);font-size:10px}.tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:5px 8px;border-radius:99px;color:var(--muted);font-size:9px;letter-spacing:.1em;font-weight:800}.tag.live{border-color:#b8f45b45;color:var(--acid);background:#b8f45b0b}
+.status-list{display:grid;gap:0}.status-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid #ffffff0a}.status-row:last-child{border:0}.status-name{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:650}.status-detail{font-size:10px;color:var(--muted);text-align:right}.mini-dot{width:6px;height:6px;border-radius:50%;background:#777}.mini-dot.good{background:var(--acid)}.mini-dot.warn{background:#e6b85a}.mini-dot.bad{background:var(--red)}
+.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.quick{border:1px solid var(--line);border-radius:10px;background:#ffffff04;padding:13px;text-align:left;color:var(--text);transition:.18s}.quick:hover{border-color:#f05ac866;background:#f05ac80b;transform:translateY(-1px)}.quick b{display:block;font-size:11px;margin-bottom:4px}.quick span{display:block;color:var(--muted);font-size:10px;line-height:1.45}.quick .qicon{font-size:16px;color:var(--pink);margin-bottom:7px}
+.callout{border:1px solid #f05ac83a;background:linear-gradient(100deg,#f05ac810,#b8f45b07);padding:15px;border-radius:11px}.callout b{font-size:11px}.callout p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+.actions{display:flex;flex-wrap:wrap;gap:8px}.btn{border:1px solid #51434f;background:#201a22;color:#f4edf4;padding:10px 13px;border-radius:8px;font-size:10px;font-weight:850;letter-spacing:.09em;text-transform:uppercase;transition:.16s}.btn:hover{border-color:var(--pink);background:#32172d}.btn.primary{background:var(--pink);border-color:var(--pink);color:#190d17}.btn.primary:hover{background:#ff83d9}.btn.positive{border-color:#799e43;background:#192112;color:var(--acid)}.btn.danger{border-color:#63323a;background:#251317;color:#ff9aa2}.btn.ghost{background:transparent}.btn:disabled{opacity:.5;cursor:wait}
+.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{min-width:0}.field.full{grid-column:1/-1}label{display:block;margin:0 0 6px;color:#aaa1ad;font-size:9px;letter-spacing:.15em;font-weight:850;text-transform:uppercase}input,select,textarea{width:100%;border:1px solid #37313b;background:#0b0a0e;color:var(--text);border-radius:8px;padding:11px 12px;min-height:41px}textarea{min-height:88px;resize:vertical;line-height:1.5}input::placeholder,textarea::placeholder{color:#69626d}input:focus,select:focus,textarea:focus{border-color:var(--pink);outline:0;box-shadow:0 0 0 3px #f05ac815}.help{color:#817985;font-size:10px;line-height:1.55;margin:7px 0 0}.divider{height:1px;background:#ffffff10;margin:17px 0}.button-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.preset-row{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 15px}.preset{border:1px solid var(--line);background:#ffffff05;color:#c9c0cc;border-radius:99px;padding:7px 10px;font-size:9px}.preset:hover,.preset.active{border-color:#f05ac877;color:#fff;background:#f05ac812}
+.feed-empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:11px;border:1px dashed #37313b;border-radius:10px}.feed-empty strong{display:block;color:#eee;margin-bottom:5px;font-size:12px}
+.log{display:grid;gap:0}.log-item{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #ffffff0a}.log-item:last-child{border:0}.log-time{font-size:9px;color:#817985;font-variant-numeric:tabular-nums}.log-title{font-size:10px;font-weight:750}.log-desc{font-size:9px;color:var(--muted)}.log-type{font-size:8px;color:var(--pink);letter-spacing:.1em}
+.system-note{padding:12px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:10px;line-height:1.6;background:#ffffff03}.system-note strong{color:#e8e1e9}
+.command{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff0a}.command:last-child{border:0}.command code{color:var(--acid);font-size:10px;overflow-wrap:anywhere}.copy{background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--muted);padding:5px 8px;font-size:9px}
+.notice{position:fixed;right:20px;bottom:20px;z-index:20;max-width:min(360px,calc(100vw - 40px));padding:13px 16px;border:1px solid #b8f45b55;border-radius:10px;background:#17191a;color:#efffe0;box-shadow:var(--shadow);font-size:11px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.2s}.notice.show{opacity:1;transform:none}
+.mobile-brand{display:none}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}.sidebar{width:214px}.app{grid-template-columns:214px minmax(0,1fr)}}
+@media(max-width:700px){.app{display:block}.sidebar{position:sticky;top:0;width:auto;height:auto;padding:10px 12px 9px;border-right:0;border-bottom:1px solid #ffffff14;background:#0b0a0ff5;backdrop-filter:blur(18px)}.brand{display:none}.mobile-brand{display:flex;align-items:center;justify-content:space-between;margin:0 2px 9px}.mobile-brand b{font-size:10px;letter-spacing:.14em}.mobile-brand small{font-size:9px;color:var(--muted)}.nav-label,.side-bottom{display:none}.nav{display:flex;gap:5px;overflow:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{flex:0 0 auto;width:auto;padding:8px 10px;font-size:10px;gap:7px}.nav .ico{font-size:12px;width:auto}.nav .nav-meta{display:none}.main{padding:17px 14px 45px}.topbar{margin-bottom:18px}.hero{display:block;margin-bottom:18px}.hero-mark{display:none}.hero h1{font-size:31px}.hero p{font-size:11px}.stats{gap:8px}.stat{padding:13px}.stat-value{font-size:22px}.stat-label{font-size:8px}.section-card{padding:15px}.field-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.clock{display:none}}
+@media(max-width:380px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.connection-pill{font-size:8px;padding:7px 8px}.quick-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark"><span class="mark">A</span> AFTERDARK</div><small>BROTHERHOOD · OPERATOR SYSTEM</small></div>
+  <div class="mobile-brand"><b>AFTERDARK BROTHERHOOD</b><small>CONTROL ROOM</small></div>
+  <div class="nav-label">COMMAND DECK</div>
+  <nav class="nav" aria-label="Control Room sections">
+    <button class="active" data-view="dashboard"><span class="ico">⌂</span>Overview</button>
+    <button data-view="games"><span class="ico">▣</span>Game Studio</button>
+    <button data-view="alerts"><span class="ico">◈</span>Broadcast Alerts</button>
+    <button data-view="systems"><span class="ico">⌘</span>Room Systems</button>
+    <button data-view="connection"><span class="ico">⌁</span>Connections <span class="nav-meta" id="navHealth">—</span></button>
+  </nav>
+  <div class="side-bottom"><b>NO MAP. NO SUPERVISION.</b><p>Operator console · Streamlabs Mobile + Chaturbate Events API</p></div>
+</aside>
+<main class="main">
+  <header class="topbar"><div class="crumb">AFTERDARK / <span id="crumbCurrent">OVERVIEW</span></div><div class="top-actions"><span class="clock" id="clock">--:--:--</span><div class="connection-pill"><i class="dot" id="topDot"></i><span id="topStatus">CHECKING RELAY</span></div></div></header>
+
+  <section class="view active" id="view-dashboard">
+    <div class="hero"><div><div class="eyebrow">BROADCAST COMMAND CENTER</div><h1>THE NIGHT IS <em>YOURS.</em></h1><p>One place to run the on-stream experience. Monitor the relay, publish game windows, send room alerts, and jump to the Brotherhood's native room controls.</p></div><div class="hero-mark">GOOD COMPANY. QUESTIONABLE INTENTIONS.</div></div>
+    <div class="grid stats">
+      <article class="card stat"><div class="stat-label">EVENT BRIDGE</div><div class="stat-value" id="statFeed">—</div><div class="stat-note" id="statFeedNote">Waiting for health check</div></article>
+      <article class="card stat"><div class="stat-label">OVERLAY CLIENTS</div><div class="stat-value" id="statClients">—</div><div class="stat-note">Connected WebSocket sessions</div></article>
+      <article class="card stat"><div class="stat-label">LAST FEED SUCCESS</div><div class="stat-value" id="statLast">—</div><div class="stat-note" id="statLastNote">Chaturbate Events API</div></article>
+      <article class="card stat"><div class="stat-label">POLL FAILURES</div><div class="stat-value" id="statFailures">—</div><div class="stat-note" id="statFailureNote">Consecutive upstream failures</div></article>
+    </div>
+    <div class="grid cols">
+      <div>
+        <article class="card section-card"><div class="card-head"><h2>System readiness</h2><span class="tag" id="readinessTag">AWAITING CHECK</span></div><div class="status-list" id="readinessList">
+          <div class="status-row"><span class="status-name"><i class="mini-dot"></i>Overlay credentials</span><span class="status-detail">Checking…</span></div>
+          <div class="status-row"><span class="status-name"><i class="mini-dot"></i>Chaturbate event feed</span><span class="status-detail">Checking…</span></div>
+          <div class="status-row"><span class="status-name"><i class="mini-dot"></i>Operator publishing</span><span class="status-detail">Checking…</span></div>
+          <div class="status-row"><span class="status-name"><i class="mini-dot"></i>Stream overlay session</span><span class="status-detail">Checking…</span></div>
+        </div><div class="button-row"><button class="btn" id="refreshHealth">Refresh health</button><button class="btn ghost" data-go="connection">Connection settings →</button></div></article>
+        <article class="card section-card"><div class="card-head"><h2>Operator shortcuts</h2><span class="subtle">PUBLISH TO STREAM</span></div><div class="quick-grid">
+          <button class="quick" data-go="games"><div class="qicon">▣</div><b>Open a game window</b><span>Publish a prompt, round timer and player instructions.</span></button>
+          <button class="quick" data-go="alerts"><div class="qicon">◈</div><b>Send a room alert</b><span>Push a custom announcement to the live overlay.</span></button>
+          <button class="quick" data-go="systems"><div class="qicon">⌘</div><b>Manage room systems</b><span>Jump to native Chaturbate owner commands.</span></button>
+          <button class="quick" id="testOverlay"><div class="qicon">✳</div><b>Send a test transmission</b><span>Verify that the overlay receives operator events.</span></button>
+        </div></article>
+      </div>
+      <div>
+        <article class="card section-card"><div class="card-head"><h2>Operator activity</h2><span class="tag">THIS BROWSER</span></div><div id="activityLog" class="log"><div class="feed-empty"><strong>No operator actions yet.</strong>Published actions from this browser will appear here. This is a local activity log, not a Chaturbate event archive.</div></div></article>
+        <article class="card section-card"><div class="card-head"><h2>Bridge notes</h2><span class="tag live">LIVE PIPELINE</span></div><div class="callout"><b>Automatic events are separate from manual controls.</b><p>The Worker can forward supported Chaturbate room events automatically. This console publishes operator-created overlay cards. It does not read private game answers, scores or winner state from Chaturbate's app storage.</p></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-games">
+    <div class="hero"><div><div class="eyebrow">01 / LIVE PRESENTATION</div><h1>GAME <em>STUDIO.</em></h1><p>Build the on-stream game card. The room game still runs in Chaturbate; this studio controls the presentation shown on your Streamlabs overlay.</p></div></div>
+    <div class="grid cols">
+      <article class="card section-card">
+        <div class="card-head"><h2>Game window composer</h2><span class="tag">MANUAL PUBLISH</span></div>
+        <div class="field-grid">
+          <div class="field full"><label for="game">Game / module</label><select id="game"><option>Codebreaker</option><option>Word Scramble</option><option>Dirty Would You Rather</option><option>Position Impossible</option><option>Dirty Charades</option><option>Guess the Number</option><option>One Word Story</option><option>Afterdark Dare Deck</option><option>Caption Clash</option><option>Higher or Lower</option><option>Couple Trivia</option><option>Three Doors</option><option>Custom</option></select></div>
+          <div class="field"><label for="seconds">Countdown (seconds)</label><input id="seconds" type="number" min="0" max="3600" value="75"></div>
+          <div class="field"><label for="round">Round label</label><input id="round" value="ROUND 01" maxlength="32"></div>
+          <div class="field full"><label for="prompt">Prompt / question</label><textarea id="prompt" maxlength="500" placeholder="Write the exact prompt viewers should see…"></textarea></div>
+          <div class="field full"><label for="instructions">How to play / chat command</label><input id="instructions" maxlength="180" placeholder="Example: Type !word followed by your answer."></div>
+          <div class="field full"><label for="detail">Small detail (optional)</label><input id="detail" maxlength="140" placeholder="Example: First correct answer wins."></div>
+        </div>
+        <div class="divider"></div><div class="actions"><button class="btn primary" data-action="game_start">Open game window</button><button class="btn" data-action="game_update">Update window</button><button class="btn" data-action="game_results">Show results</button><button class="btn danger" data-action="game_end">End game</button><button class="btn ghost" data-action="close">Close card</button></div>
+        <p class="help">Results are an operator-published display card. The Control Room does not calculate winners or fetch hidden game state.</p>
+      </article>
+      <div>
+        <article class="card section-card"><div class="card-head"><h2>Presentation checklist</h2></div><div class="status-list"><div class="status-row"><span class="status-name">Prompt visible</span><span class="status-detail">Use short, readable copy</span></div><div class="status-row"><span class="status-name">Timer configured</span><span class="status-detail">0 = no countdown</span></div><div class="status-row"><span class="status-name">Instructions clear</span><span class="status-detail">Include the chat command</span></div><div class="status-row"><span class="status-name">Results verified</span><span class="status-detail">Confirm in room first</span></div></div></article>
+        <article class="card section-card"><div class="card-head"><h2>Quick templates</h2></div><div class="preset-row"><button class="preset" data-template="code">Codebreaker</button><button class="preset" data-template="trivia">Trivia</button><button class="preset" data-template="caption">Caption Clash</button><button class="preset" data-template="custom">Blank slate</button></div><div class="system-note">Templates fill the composer only. Nothing is published until you press an action button.</div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-alerts">
+    <div class="hero"><div><div class="eyebrow">02 / ROOM COMMUNICATION</div><h1>BROADCAST <em>ALERTS.</em></h1><p>Send clean, high-contrast announcements directly to the live overlay. Keep it sharp. The room doesn't need a paragraph every thirty seconds.</p></div></div>
+    <div class="grid cols">
+      <article class="card section-card"><div class="card-head"><h2>Compose transmission</h2><span class="tag">OVERLAY NOTICE</span></div>
+        <div class="field-grid"><div class="field"><label for="eyebrow">Category</label><input id="eyebrow" value="AFTERDARK TRANSMISSION" maxlength="48"></div><div class="field"><label for="duration">On-screen duration</label><select id="duration"><option value="4500">4.5 seconds</option><option value="6500" selected>6.5 seconds</option><option value="9000">9 seconds</option><option value="12000">12 seconds</option></select></div><div class="field full"><label for="alertTitle">Headline</label><input id="alertTitle" value="THE NIGHT IS JUST GETTING STARTED" maxlength="90"></div><div class="field full"><label for="message">Message</label><textarea id="message" maxlength="260" placeholder="Type your announcement…"></textarea><p class="help">Keep the headline under 90 characters and the message under 260.</p></div></div>
+        <div class="button-row"><button class="btn primary" id="sendAlert">Send alert to stream</button><button class="btn ghost" id="clearAlert">Clear composer</button></div>
+      </article>
+      <div><article class="card section-card"><div class="card-head"><h2>Quick transmissions</h2></div><div class="quick-grid">
+        <button class="quick" data-alert="welcome"><div class="qicon">✦</div><b>Welcome in</b><span>New faces, same questionable decisions.</span></button>
+        <button class="quick" data-alert="game"><div class="qicon">▣</div><b>Game time</b><span>Round is open. Get in the chat.</span></button>
+        <button class="quick" data-alert="break"><div class="qicon">☕</div><b>Quick break</b><span>Stepping away. Don't burn the place down.</span></button>
+        <button class="quick" data-alert="back"><div class="qicon">↗</div><b>We're back</b><span>Transmission resumed.</span></button>
+      </div></article><article class="card section-card"><div class="callout"><b>One click means one transmission.</b><p>Quick alerts load the composer. Review or edit the copy, then press Send alert to stream.</p></div></article></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-systems">
+    <div class="hero"><div><div class="eyebrow">03 / NATIVE ROOM OPERATIONS</div><h1>ROOM <em>SYSTEMS.</em></h1><p>These features run inside the Chaturbate App V2 environment. Use the broadcaster-only /ab command center in your room chat to operate their real state.</p></div></div>
+    <div class="grid cols">
+      <article class="card section-card"><div class="card-head"><h2>Brotherhood command map</h2><span class="tag">OWNER CHAT</span></div>
+        <div class="command"><div><b>Open main command center</b><br><code>/ab</code></div><button class="copy" data-copy="/ab">COPY</button></div>
+        <div class="command"><div><b>Open live dashboard</b><br><code>/ab 9</code></div><button class="copy" data-copy="/ab 9">COPY</button></div>
+        <div class="command"><div><b>Games menu</b><br><code>/ab 1</code></div><button class="copy" data-copy="/ab 1">COPY</button></div>
+        <div class="command"><div><b>Goals menu</b><br><code>/ab 2</code></div><button class="copy" data-copy="/ab 2">COPY</button></div>
+        <div class="command"><div><b>Rewards menu</b><br><code>/ab 4</code></div><button class="copy" data-copy="/ab 4">COPY</button></div>
+        <div class="command"><div><b>Giveaways menu</b><br><code>/ab 6</code></div><button class="copy" data-copy="/ab 6">COPY</button></div>
+        <div class="command"><div><b>Viewer queue</b><br><code>/ab 7</code></div><button class="copy" data-copy="/ab 7">COPY</button></div>
+        <div class="command"><div><b>Settings menu</b><br><code>/ab 10</code></div><button class="copy" data-copy="/ab 10">COPY</button></div>
+      </article>
+      <div><article class="card section-card"><div class="card-head"><h2>System boundaries</h2></div><div class="status-list"><div class="status-row"><span class="status-name">Games & rounds</span><span class="status-detail">Native Chaturbate</span></div><div class="status-row"><span class="status-name">Goals & tip tracking</span><span class="status-detail">Native Chaturbate</span></div><div class="status-row"><span class="status-name">Loyalty & rewards</span><span class="status-detail">Native Chaturbate</span></div><div class="status-row"><span class="status-name">Giveaways & queue</span><span class="status-detail">Native Chaturbate</span></div><div class="status-row"><span class="status-name">Overlay presentation</span><span class="status-detail">This Control Room</span></div></div></article><article class="card section-card"><div class="callout"><b>No fake controls.</b><p>This page does not pretend to approve reward requests, change points, draw giveaways or alter game-engine state. Those operations stay in the native owner command flow until a secure stateful admin API is deliberately built.</p></div></article></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-connection">
+    <div class="hero"><div><div class="eyebrow">04 / RELAY & AUTHENTICATION</div><h1>CONNECTION <em>DECK.</em></h1><p>Configure the operator publishing path and inspect the live health response. Your operator token stays in this browser and is never displayed in the activity log.</p></div></div>
+    <div class="grid cols">
+      <article class="card section-card"><div class="card-head"><h2>Operator connection</h2><span class="tag" id="connectionTag">NOT CONFIGURED</span></div>
+        <div class="field-grid"><div class="field full"><label for="relay">Cloudflare Worker URL</label><input id="relay" type="url" autocomplete="url" spellcheck="false" placeholder="https://your-worker.workers.dev"></div><div class="field full"><label for="token">Private operator event token</label><input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the EVENT_INGEST_TOKEN"></div></div>
+        <p class="help">Use the operator event token, not the overlay WebSocket token. Health checks verify the Worker/feed; the operator token is validated only when you publish an event. Never paste either token into a public chat or screenshot.</p>
+        <div class="button-row"><button class="btn primary" id="save">Save on this device</button><button class="btn" id="test">Check relay health</button><button class="btn ghost" id="forget">Clear saved access</button></div>
+      </article>
+      <div><article class="card section-card"><div class="card-head"><h2>Live relay diagnostics</h2><span class="tag" id="diagTag">NO DATA</span></div><div class="status-list" id="diagList"><div class="status-row"><span class="status-name">Service</span><span class="status-detail">Awaiting test</span></div><div class="status-row"><span class="status-name">Event feed</span><span class="status-detail">Awaiting test</span></div><div class="status-row"><span class="status-name">Last success</span><span class="status-detail">—</span></div><div class="status-row"><span class="status-name">Connected overlays</span><span class="status-detail">—</span></div></div><div class="button-row"><button class="btn" id="refreshDiag">Refresh diagnostics</button></div></article><article class="card section-card"><div class="system-note"><strong>Security notes</strong><br>• Credentials are stored in this browser's local storage only when you choose Save.<br>• Clearing browser storage or using a private tab removes saved access.<br>• Do not share this device profile with other operators.<br>• The health endpoint never returns secret values.</div></article></div>
+    </div>
+  </section>
+  <div class="notice" id="notice" role="status" aria-live="polite"></div>
+</main>
+</div>
+<script src="./control.js"></script>
+</body>
+</html>
