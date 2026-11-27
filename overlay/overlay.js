@@ -5,7 +5,7 @@
   root.dataset.initialized = "true";
 
   var $ = function (id) { return document.getElementById(id); };
-  var eventTimer = null;
+  var eventTimer = null;\n  var effectTimer = null;
   var gameHideTimer = null;
   var gameClockTimer = null;
   var gameRemaining = null;
@@ -30,14 +30,14 @@
     $("community-value").textContent = state.community.value;
     $("community-detail").textContent = state.community.detail;
   }
-  function showEvent(payload) {
+  function showEvent(payload, theme) {
     var card = $("event-card");
     $("event-eyebrow").textContent = safeText(payload.eyebrow, "AFTERDARK TRANSMISSION", 48);
     $("event-title").textContent = safeText(payload.title, "THE NIGHT IS JUST GETTING STARTED", 90);
     $("event-copy").textContent = safeText(payload.message, "", 180);
-    card.classList.add("visible");
+    card.dataset.theme = theme || "standard";\n    card.classList.add("visible");
     clearTimeout(eventTimer);
-    eventTimer = setTimeout(function () { card.classList.remove("visible"); }, Math.max(2500, Math.min(15000, Number(payload.duration) || 6500)));
+    eventTimer = setTimeout(function () { card.classList.remove("visible"); card.dataset.theme = "standard"; }, Math.max(2500, Math.min(15000, Number(payload.duration) || 6500)));
   }
 
   function gameNode(tag, className, text) {
@@ -142,12 +142,58 @@
     state.activity = { title: "NO GAME RUNNING", detail: "THE FLOOR IS YOURS" };
     render();
   }
-  function applyEvent(message) {
+
+  function runEffect(data) {
+    var stage = $("effect-stage");
+    if (!stage) return;
+    var labels = {glitch_out:"SIGNAL CORRUPTED",red_alert:"ROOM ALERT",static_hit:"SIGNAL INTERFERENCE",blackout:"",system_breach:"SYSTEM BREACH",smoke_bomb:"",coin_rain:"",confetti_chaos:"",spotlight:"",earthquake:"",degen_detected:"DEGEN DETECTED",applause:"MAKE SOME NOISE"};
+    var name = safeText(data.name, "", 32).toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(labels, name)) return;
+    clearTimeout(effectTimer);
+    stage.className = "effect-stage fx-" + name;
+    stage.hidden = false;
+    stage.replaceChildren();
+    var intensity = Math.max(1, Math.min(3, Math.floor(Number(data.intensity) || 2)));
+    var duration = Math.max(900, Math.min(8000, Number(data.duration) || 3200));
+    stage.style.setProperty("--fx-time", (duration / 1000).toFixed(2) + "s");
+    if (labels[name]) {
+      var message = document.createElement("div");
+      message.className = "fx-message";
+      message.textContent = labels[name];
+      stage.appendChild(message);
+    }
+    if (name === "coin_rain" || name === "confetti_chaos") {
+      var count = intensity * (name === "coin_rain" ? 10 : 14);
+      var colors = ["#f05ac8","#b8f45b","#f5e9ef","#e0bd64","#f16c78"];
+      for (var i = 0; i < count; i++) {
+        var particle = document.createElement("span");
+        particle.className = "fx-particle";
+        particle.style.left = (Math.random() * 96 + 2) + "%";
+        particle.style.setProperty("--fx-x", (Math.random() * 96 + 2) + "%");
+        particle.style.setProperty("--fx-delay", (Math.random() * .9) + "s");
+        particle.style.setProperty("--fx-rot", Math.floor(Math.random() * 360) + "deg");
+        particle.style.setProperty("--fx-color", colors[i % colors.length]);
+        particle.style.setProperty("--fx-time", (2.1 + Math.random() * 1.5) + "s");
+        particle.textContent = name === "coin_rain" ? "✦" : "";
+        stage.appendChild(particle);
+      }
+    }
+    if (name === "earthquake") {
+      $("afterdark-overlay").classList.add("effect-shake");
+      setTimeout(function () { $("afterdark-overlay").classList.remove("effect-shake"); }, 1600);
+    }
+    effectTimer = setTimeout(function () {
+      stage.hidden = true;
+      stage.className = "effect-stage";
+      stage.replaceChildren();
+    }, duration);
+  }
+\n  function applyEvent(message) {
     if (!message || typeof message !== "object") return;
     var type = safeText(message.type, "", 40).toLowerCase();
     var data = message.data && typeof message.data === "object" ? message.data : message;
 
-    if (type === "game_start" || type === "game_update" || type === "game_round" || type === "game_results") {
+    if (type === "effect") {\n      runEffect(data);\n    } else if (type === "game_start" || type === "game_update" || type === "game_round" || type === "game_results") {
       clearTimeout(gameHideTimer);
       var gameData = data;
       renderGame(gameData, type === "game_start");
@@ -166,21 +212,21 @@
         detail: safeText(data.detail, "PROGRESS UPDATED", 72)
       };
       render();
-      if (data.announce !== false) showEvent({ eyebrow: "ROOM GOAL", title: state.goal.title, message: state.goal.detail });
+      if (data.announce !== false) showEvent({ eyebrow: "ROOM GOAL", title: state.goal.title, message: state.goal.detail }, "goal");
     } else if (type === "activity" || type === "game_state") {
       state.activity = {
         title: safeText(data.title, "ROOM ACTIVITY", 42),
         detail: safeText(data.detail, "ACTIVITY UPDATED", 72)
       };
       render();
-      if (data.announce) showEvent({ eyebrow: "LIVE ACTIVITY", title: state.activity.title, message: state.activity.detail });
+      if (data.announce) showEvent({ eyebrow: "LIVE ACTIVITY", title: state.activity.title, message: state.activity.detail }, "activity");
     } else if (type === "community" || type === "loyalty" || type === "vip" || type === "retention") {
       state.community = {
         value: safeText(data.value, "BROTHERHOOD UPDATE", 48),
         detail: safeText(data.detail, "MEMBER RECOGNITION", 72)
       };
       render();
-      if (data.announce) showEvent({ eyebrow: safeText(data.eyebrow, "BROTHERHOOD", 48), title: safeText(data.title, state.community.value, 90), message: state.community.detail });
+      if (data.announce) showEvent({ eyebrow: safeText(data.eyebrow, "BROTHERHOOD", 48), title: safeText(data.title, state.community.value, 90), message: state.community.detail }, type);
     } else if (type === "tip" || type === "viewer" || type === "winner" || type === "notification" || type === "game_reveal") {
       showEvent({
         eyebrow: safeText(data.eyebrow, type.replace(/_/g, " ").toUpperCase(), 48),
