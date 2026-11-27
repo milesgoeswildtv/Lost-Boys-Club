@@ -38,7 +38,7 @@
 #event-card[data-theme="tip-standard"]{border-color:#c9a66b;box-shadow:0 0 26px #c9a66b28}
 #event-card[data-theme="tip-heavy"]{border-color:#c9a66b;box-shadow:0 0 36px #c9a66b45}
 #event-card[data-theme="tip-major"]{border-color:#a84a5c;box-shadow:0 0 42px #8e263e55}
-#event-card[data-theme="tip-legendary"]{border-color:#e3c99b;box-shadow:0 0 48px #c9a66b55,inset 0 0 24px #681c3022;animation:ad-tip-pulse 1.4s ease-in-out 2}
+#event-card[data-theme="tip-legendary"]{border-color:#e3c99b;box-shadow:0 0 48px #c9a66b55,inset 0 0 24px #681c3022;animation:tip-legendary-pulse 1.4s ease-in-out 2}
 #event-card[data-theme^="tip-"] .event-title{color:#f1e8df}
 #event-card[data-theme="tip-spotlight"]{border-color:#e3c99b;box-shadow:0 0 38px #c9a66b44}
 #event-card[data-theme="tip-minimal"]{border-color:#705b5d;box-shadow:0 8px 24px #0008}
