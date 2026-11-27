@@ -67,7 +67,10 @@ const checks = [
   [shared.includes('"/ab higher stop"') && shared.includes('"/ab trivia stop"'), "Games menu stop routing includes Higher or Lower and Couple Trivia"],
   [overlayHtml.includes("./overlay.js") && overlayHtml.includes("./styles.css"), "Overlay page loads its stylesheet and renderer"],
   [overlayJs.includes("new WebSocket(url)") && overlayJs.includes('get("demo") === "1"'), "Overlay supports authenticated WebSocket and local demo mode"],
-  [relay.includes("CB_EVENTS_URL") && relay.includes("OVERLAY_TOKEN") && relay.includes("acceptWebSocket"), "Relay keeps feed credentials server-side and authenticates OBS WebSocket clients"]
+  [relay.includes("CB_EVENTS_URL") && relay.includes("OVERLAY_TOKEN") && relay.includes("acceptWebSocket"), "Relay keeps feed credentials server-side and authenticates OBS WebSocket clients"],
+  [relay.includes('tokens >= 1000 ? "legendary"') && relay.includes('tokens >= 500 ? "major"') && relay.includes('tokens >= 100 ? "heavy"'), "Automatic tip normalization assigns escalating support tiers"],
+  [overlayJs.includes('"tip-" + safeText(data.tier') && overlayJs.includes('data.tier'), "Overlay maps automatic tip tiers to distinct presentation themes"],
+  [read("overlay/effects.css").includes('data-theme="tip-legendary"') && read("overlay/effects.css").includes("tip-legendary-pulse"), "Overlay includes reduced-motion-aware legendary tip treatment"]
 ];
 for (const [ok, label] of checks) {
   if (ok) console.log("PASS contract: " + label);
