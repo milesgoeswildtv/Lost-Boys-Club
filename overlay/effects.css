@@ -31,3 +31,5 @@
 #event-card[data-theme="tip"]{border-color:#b8f45b;box-shadow:0 0 42px #b8f45b33}#event-card[data-theme="tip"] .event-title{color:#d9ff9b}
 #event-card[data-theme="viewer"]{border-color:#f05ac8;box-shadow:0 0 36px #f05ac833}#event-card[data-theme="vip"],#event-card[data-theme="winner"]{border-color:#d8bd67;box-shadow:0 0 42px #d8bd6733}
 @media(prefers-reduced-motion:reduce){.effect-stage:before,.effect-stage:after,.effect-stage .fx-particle,.effect-stage .fx-message{animation-duration:.01ms!important;animation-iteration-count:1!important}.effect-stage.fx-earthquake{animation:none!important}}
+
+#afterdark-overlay.effect-shake{animation:fx-shake .12s linear 12}
