@@ -6,7 +6,7 @@ var activity=[];
 var latestHealth=null;
 var healthBusy=false;
 var noticeTimer=null;
-function credentials(){return {relay:($("relay")&&$("relay").value.trim().replace(/\\/$/,""))||localStorage.getItem("afterdark.relay")||DEFAULT_RELAY,token:($("token")&&$("token").value.trim())||localStorage.getItem("afterdark.eventToken")||""};}
+function credentials(){return {relay:($("relay")&&$("relay").value.trim().replace(/\/$/,""))||localStorage.getItem("afterdark.relay")||DEFAULT_RELAY,token:($("token")&&$("token").value.trim())||localStorage.getItem("afterdark.eventToken")||""};}
 function toast(message){var el=$("notice");if(!el)return;el.textContent=message;el.classList.add("show");clearTimeout(noticeTimer);noticeTimer=setTimeout(function(){el.classList.remove("show")},3200);}
 function setText(id,value){var el=$(id);if(el)el.textContent=value;}
 function timeLabel(value){if(!value)return "—";var d=new Date(value);if(Number.isNaN(d.getTime()))return "—";return d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit",second:"2-digit"});}
@@ -142,7 +142,7 @@ $("refreshHealth").addEventListener("click",function(){checkHealth(true)});
 $("refreshDiag").addEventListener("click",function(){checkHealth(true)});
 $("test").addEventListener("click",function(){checkHealth(true)});
 $("save").addEventListener("click",function(){
- var relay=$("relay").value.trim().replace(/\\/$/,""),token=$("token").value.trim();
+ var relay=$("relay").value.trim().replace(/\/$/,""),token=$("token").value.trim();
  if(!/^https:\/\//i.test(relay)||!token){toast("Enter a valid HTTPS Worker URL and operator token.");return}
  localStorage.setItem("afterdark.relay",relay);localStorage.setItem("afterdark.eventToken",token);$("relay").value=relay;toast("Operator access saved on this device.");checkHealth(false);
 });
