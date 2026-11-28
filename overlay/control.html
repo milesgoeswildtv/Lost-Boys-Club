@@ -36,6 +36,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
 @media(max-width:700px){.app{display:block}.sidebar{position:sticky;top:0;width:auto;height:auto;padding:10px 12px 9px;border-right:0;border-bottom:1px solid #ffffff14;background:#0b0a0ff5;backdrop-filter:blur(18px)}.brand{display:none}.mobile-brand{display:flex;align-items:center;justify-content:space-between;margin:0 2px 9px}.mobile-brand b{font-size:10px;letter-spacing:.14em}.mobile-brand small{font-size:9px;color:var(--muted)}.nav-label,.side-bottom{display:none}.nav{display:flex;gap:5px;overflow:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{flex:0 0 auto;width:auto;padding:8px 10px;font-size:10px;gap:7px}.nav .ico{font-size:12px;width:auto}.nav .nav-meta{display:none}.main{padding:17px 14px 45px}.topbar{margin-bottom:18px}.hero{display:block;margin-bottom:18px}.hero-mark{display:none}.hero h1{font-size:31px}.hero p{font-size:11px}.stats{gap:8px}.stat{padding:13px}.stat-value{font-size:22px}.stat-label{font-size:8px}.section-card{padding:15px}.field-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.clock{display:none}}
 @media(max-width:380px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.connection-pill{font-size:8px;padding:7px 8px}.quick-grid{grid-template-columns:1fr}}
 .effect-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.effect-tile{min-width:0;padding:12px;border:1px solid #302b34;border-radius:10px;background:#ffffff04}.effect-icon{display:block;color:var(--pink);font-size:17px;margin-bottom:8px}.effect-tile b{display:block;font-size:10px;letter-spacing:.1em}.effect-tile small{display:block;min-height:30px;margin:5px 0 10px;color:var(--muted);font-size:9px;line-height:1.5}.effect-actions{display:flex;gap:6px;flex-wrap:wrap}.effect-actions .btn{flex:1;padding:8px 7px;font-size:8px}.effect-preview-frame{position:relative;min-height:210px;overflow:hidden;border:1px solid #3a303a;border-radius:12px;background:radial-gradient(ellipse at 50% 50%,#352033,#09090b 70%);display:grid;place-items:center}.effect-preview-label{color:#a89eaa;font-size:9px;letter-spacing:.2em;font-weight:900;text-align:center}@media(max-width:700px){.effect-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:380px){.effect-grid{grid-template-columns:1fr}}
+
+.broadcast-preview{display:grid;gap:0;padding:14px;border:1px solid #ff55c755;border-radius:10px;background:linear-gradient(135deg,#09070b,#190d18)}.broadcast-preview-label{font-size:8px;letter-spacing:.2em;color:#a6ff35;margin-bottom:10px}.broadcast-preview-row{padding:10px 0;border-top:1px solid #ffffff12;min-width:0}.broadcast-preview-kicker{font-size:8px;letter-spacing:.15em;color:#a6ff35;margin-bottom:5px}.broadcast-preview-row strong{display:block;font:700 14px Georgia,serif;color:#f4edf4;overflow-wrap:anywhere}.broadcast-preview-row small{display:block;margin-top:5px;font-size:9px;color:#aaa3b1}.broadcast-preview-track{height:4px;margin-top:8px;background:#ffffff20}.broadcast-preview-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#a12a70,#ff55c7,#a6ff35);transition:width .2s}
 </style>
 </head>
 <body>
@@ -50,6 +52,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
     <button data-view="alerts"><span class="ico">◈</span>Broadcast Alerts</button>
     <button data-view="effects"><span class="ico">✳</span>Effects Studio</button>
     <button data-view="designer"><span class="ico">◈</span>Popup Designer</button>
+    <button data-view="broadcast"><span class="ico">▤</span>Broadcast Elements</button>
     <button data-view="systems"><span class="ico">⌘</span>Room Systems</button>
     <button data-view="connection"><span class="ico">⌁</span>Connections <span class="nav-meta" id="navHealth">—</span></button>
   </nav>
@@ -179,6 +182,47 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
       <div>
         <article class="card section-card"><div class="card-head"><h2>Presentation preview</h2><span class="tag">LOCAL ONLY</span></div><div class="effect-preview-frame"><div id="popupPreview" class="popup-preview"><span id="popupPreviewEyebrow">AFTERDARK / AUTOMATIC REACTION</span><strong id="popupPreviewTitle">A MOMENT WORTH NOTICING.</strong><small id="popupPreviewCopy">Your event style preview appears here.</small></div></div><div class="button-row"><button class="btn" id="previewPopupSettings">Preview current style</button></div></article>
         <article class="card section-card"><div class="callout"><b>Presentation only. No fake room controls.</b><p>These preferences affect overlay popups only. They do not change Chaturbate tipping, fan-club membership, media purchases, follows, goals, or event collection.</p></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-broadcast">
+    <div class="hero"><div><div class="eyebrow">06 / PERSISTENT BROADCAST LAYOUT</div><h1>BROADCAST <em>ELEMENTS.</em></h1><p>Control the three information panels on the stream overlay. Goal progress is operator-managed here; it is never presented as automatic Chaturbate tip tracking.</p></div><div class="hero-mark">SET THE SCENE. KEEP IT LIVE.</div></div>
+    <div class="grid cols">
+      <article class="card section-card">
+        <div class="card-head"><h2>Persistent room layout</h2><span class="tag live" id="broadcastStateTag">LOCAL EDITS</span></div>
+        <div class="system-note">Publish saves these values in the existing relay. Connected overlays update immediately and newly connected overlays restore the last saved layout. This is presentation state only.</div>
+        <div class="divider"></div>
+        <div class="field-grid">
+          <div class="field"><label for="goalEnabled">Room goal panel</label><select id="goalEnabled"><option value="true">Visible</option><option value="false">Hidden</option></select></div>
+          <div class="field"><label for="goalPercent">Goal progress (%)</label><input id="goalPercent" type="number" min="0" max="100" value="0"></div>
+          <div class="field full"><label for="goalTitle">Goal headline</label><input id="goalTitle" maxlength="42" value="THE NIGHT'S BUSINESS"></div>
+          <div class="field full"><label for="goalDetail">Goal supporting line</label><input id="goalDetail" maxlength="72" value="WAITING FOR THE NEXT MILESTONE"></div>
+          <div class="field full"><label for="goalAnnounce">Announce goal changes</label><select id="goalAnnounce"><option value="false" selected>Quiet update — rail only</option><option value="true">Also show a popup</option></select></div>
+        </div>
+        <div class="divider"></div>
+        <div class="field-grid">
+          <div class="field"><label for="activityEnabled">Current activity panel</label><select id="activityEnabled"><option value="true">Visible</option><option value="false">Hidden</option></select></div>
+          <div class="field"><label for="communityEnabled">Brotherhood panel</label><select id="communityEnabled"><option value="true">Visible</option><option value="false">Hidden</option></select></div>
+          <div class="field"><label for="activityTitle">Activity headline</label><input id="activityTitle" maxlength="42" value="NO GAME RUNNING"></div>
+          <div class="field"><label for="communityValue">Brotherhood headline</label><input id="communityValue" maxlength="48" value="MEMBERS · LOYALTY · VIP"></div>
+          <div class="field"><label for="activityDetail">Activity supporting line</label><input id="activityDetail" maxlength="72" value="THE FLOOR IS YOURS"></div>
+          <div class="field"><label for="communityDetail">Brotherhood supporting line</label><input id="communityDetail" maxlength="72" value="WELCOME TO THE AFTERDARK"></div>
+        </div>
+        <div class="button-row"><button class="btn primary" id="publishBroadcastState">Publish & persist layout</button><button class="btn" id="previewBroadcastState">Preview locally</button><button class="btn ghost" id="resetBroadcastState">Reset defaults</button></div>
+        <p class="help">Changes do not alter Chaturbate's native goal, tip counter, member records, game state or room controls.</p>
+      </article>
+      <div>
+        <article class="card section-card"><div class="card-head"><h2>Live layout preview</h2><span class="tag">LOCAL ONLY</span></div>
+          <div class="broadcast-preview">
+            <div class="broadcast-preview-label">AFTERDARK / BROADCAST RAIL</div>
+            <div class="broadcast-preview-row"><div class="broadcast-preview-kicker">✦ ROOM GOAL</div><strong id="broadcastPreviewGoal">THE NIGHT'S BUSINESS</strong><div class="broadcast-preview-track"><i id="broadcastPreviewProgress"></i></div><small id="broadcastPreviewGoalDetail">WAITING FOR THE NEXT MILESTONE</small></div>
+            <div class="broadcast-preview-row"><div class="broadcast-preview-kicker">⚡ CURRENT ACTIVITY</div><strong id="broadcastPreviewActivity">NO GAME RUNNING</strong><small id="broadcastPreviewActivityDetail">THE FLOOR IS YOURS</small></div>
+            <div class="broadcast-preview-row"><div class="broadcast-preview-kicker">♜ BROTHERHOOD</div><strong id="broadcastPreviewCommunity">MEMBERS · LOYALTY · VIP</strong><small id="broadcastPreviewCommunityDetail">WELCOME TO THE AFTERDARK</small></div>
+          </div>
+          <p class="help">This preview reflects the current form values, not the live Chaturbate room state.</p>
+        </article>
+        <article class="card section-card"><div class="callout"><b>Manual means honest.</b><p>Set the progress percentage from your actual room goal. The overlay will not invent progress or imply that the event feed is a native goal tracker.</p></div></article>
       </div>
     </div>
   </section>
