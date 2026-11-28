@@ -14,9 +14,9 @@
   var retryTimer = null;
   var popupSettings = null;
   var state = {
-    goal: { title: "THE NIGHT'S BUSINESS", percent: 0, detail: "WAITING FOR THE NEXT MILESTONE" },
-    activity: { title: "NO GAME RUNNING", detail: "THE FLOOR IS YOURS" },
-    community: { value: "MEMBERS · LOYALTY · VIP", detail: "WELCOME TO THE AFTERDARK" }
+    goal: { enabled: true, title: "THE NIGHT'S BUSINESS", percent: 0, detail: "WAITING FOR THE NEXT MILESTONE" },
+    activity: { enabled: true, title: "NO GAME RUNNING", detail: "THE FLOOR IS YOURS" },
+    community: { enabled: true, value: "MEMBERS · LOYALTY · VIP", detail: "WELCOME TO THE AFTERDARK" }
   };
 
   function safeText(value, fallback, max) {
@@ -24,6 +24,9 @@
     return (text || fallback || "").slice(0, max || 120);
   }
   function render() {
+    document.querySelector(".goal-cell").hidden = state.goal.enabled === false;
+    document.querySelector(".activity-cell").hidden = state.activity.enabled === false;
+    document.querySelector(".community-cell").hidden = state.community.enabled === false;
     $("goal-title").textContent = state.goal.title;
     $("goal-detail").textContent = state.goal.detail;
     $("goal-progress").style.width = Math.max(0, Math.min(100, Number(state.goal.percent) || 0)) + "%";
@@ -256,6 +259,7 @@
       if (data.activity) state.activity = Object.assign({}, state.activity, data.activity);
       if (data.community) state.community = Object.assign({}, state.community, data.community);
       render();
+      if (data.goal && data.goal.announce === true) showEvent({ eyebrow: "ROOM GOAL UPDATED", title: state.goal.title, message: state.goal.detail }, "goal");
     }
   }
 
