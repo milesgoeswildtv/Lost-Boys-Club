@@ -70,7 +70,10 @@ const checks = [
   [relay.includes("CB_EVENTS_URL") && relay.includes("OVERLAY_TOKEN") && relay.includes("acceptWebSocket"), "Relay keeps feed credentials server-side and authenticates OBS WebSocket clients"],
   [relay.includes('tokens >= 1000 ? "legendary"') && relay.includes('tokens >= 500 ? "major"') && relay.includes('tokens >= 100 ? "heavy"'), "Automatic tip normalization assigns escalating support tiers"],
   [overlayJs.includes('"tip-" + safeText(data.tier') && overlayJs.includes('data.tier'), "Overlay maps automatic tip tiers to distinct presentation themes"],
-  [read("overlay/effects.css").includes('data-theme="tip-legendary"') && read("overlay/effects.css").includes("tip-legendary-pulse"), "Overlay includes reduced-motion-aware legendary tip treatment"]
+  [read("overlay/effects.css").includes('data-theme="tip-legendary"') && read("overlay/effects.css").includes("tip-legendary-pulse"), "Overlay includes reduced-motion-aware legendary tip treatment"],
+  [relay.includes('"overlay_settings"') && relay.includes('storage.put("overlaySettings"') && relay.includes('storage.get("overlaySettings"'), "Relay persists and restores popup presentation settings"],
+  [overlayJs.includes('type === "overlay_settings"') && overlayJs.includes("popupSettings.events"), "Overlay applies synchronized automatic popup preferences"],
+  [read("overlay/control.html").includes('id="view-designer"') && read("overlay/control.js").includes('send("overlay_settings"'), "Control Room includes the Popup Designer and settings publish action"]
 ];
 for (const [ok, label] of checks) {
   if (ok) console.log("PASS contract: " + label);

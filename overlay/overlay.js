@@ -12,6 +12,7 @@
   var gameRemaining = null;
   var socket = null;
   var retryTimer = null;
+  var popupSettings = null;
   var state = {
     goal: { title: "THE NIGHT'S BUSINESS", percent: 0, detail: "WAITING FOR THE NEXT MILESTONE" },
     activity: { title: "NO GAME RUNNING", detail: "THE FLOOR IS YOURS" },
@@ -148,7 +149,7 @@
   function runEffect(data) {
     var stage = $("effect-stage");
     if (!stage) return;
-    var labels = {glitch_out:"SIGNAL CORRUPTED",red_alert:"ROOM ALERT",static_hit:"SIGNAL INTERFERENCE",blackout:"",system_breach:"SYSTEM BREACH",smoke_bomb:"",coin_rain:"",confetti_chaos:"",spotlight:"",earthquake:"",degen_detected:"DEGEN DETECTED",applause:"MAKE SOME NOISE"};
+    var labels = {"velvet_curtain":"VELVET CURTAIN","after_hours":"AFTER HOURS","golden_hour":"GOLDEN HOUR","champagne":"CHAMPAGNE","silk":"SILK","heatwave":"HEATWAVE","soft_spotlight":"SOFT SPOTLIGHT","rose_petals":"ROSE PETALS","private_access":"PRIVATE ACCESS","encore":"THE ENCORE","headliner":"THE HEADLINER","midnight_glow":"MIDNIGHT GLOW"};
     var name = safeText(data.name, "", 32).toLowerCase();
     if (!Object.prototype.hasOwnProperty.call(labels, name)) return;
     clearTimeout(effectTimer);
@@ -164,25 +165,17 @@
       message.textContent = labels[name];
       stage.appendChild(message);
     }
-    if (name === "coin_rain" || name === "confetti_chaos") {
-      var count = intensity * (name === "coin_rain" ? 10 : 14);
-      var colors = ["#f05ac8","#b8f45b","#f5e9ef","#e0bd64","#f16c78"];
-      for (var i = 0; i < count; i++) {
-        var particle = document.createElement("span");
-        particle.className = "fx-particle";
-        particle.style.left = (Math.random() * 96 + 2) + "%";
-        particle.style.setProperty("--fx-x", (Math.random() * 96 + 2) + "%");
-        particle.style.setProperty("--fx-delay", (Math.random() * .9) + "s");
-        particle.style.setProperty("--fx-rot", Math.floor(Math.random() * 360) + "deg");
-        particle.style.setProperty("--fx-color", colors[i % colors.length]);
-        particle.style.setProperty("--fx-time", (2.1 + Math.random() * 1.5) + "s");
-        particle.textContent = name === "coin_rain" ? "✦" : "";
+    if (["champagne","golden_hour","rose_petals","encore"].indexOf(name)>=0) {
+      var count = intensity * (name === "encore" ? 12 : 7);
+      for (var i=0;i<count;i++) {
+        var particle=document.createElement("span");
+        particle.className="fx-particle";
+        particle.style.left=(Math.random()<.5?Math.random()*13:87+Math.random()*13)+"%";
+        particle.style.setProperty("--fx-delay",(Math.random()*.8)+"s");
+        particle.style.setProperty("--fx-x",(Math.random()*24-12)+"px");
+        particle.textContent=name==="rose_petals"?"✿":name==="champagne"?"·":"✧";
         stage.appendChild(particle);
       }
-    }
-    if (name === "earthquake") {
-      $("afterdark-overlay").classList.add("effect-shake");
-      setTimeout(function () { $("afterdark-overlay").classList.remove("effect-shake"); }, 1600);
     }
     effectTimer = setTimeout(function () {
       stage.hidden = true;
@@ -196,6 +189,22 @@
     var type = safeText(message.type, "", 40).toLowerCase();
     var data = message.data && typeof message.data === "object" ? message.data : message;
 
+    if (type === "overlay_settings") {
+      popupSettings = data && typeof data === "object" ? data : null;
+      return;
+    }
+    if (popupSettings && type !== "room" && type !== "overlay_state" && type !== "effect" && type !== "overlay_settings") {
+      var eventKey = type === "vip" ? "fanclub" : type === "notification" ? (String(data.eyebrow||"").toLowerCase().indexOf("follow")>=0 ? "follow" : (String(data.eyebrow||"").toLowerCase().indexOf("purchase")>=0 || String(data.title||"").toLowerCase().indexOf("unlocked content")>=0) ? "media" : "other") : type;
+      var preference = popupSettings.events && popupSettings.events[eventKey];
+      if (preference && preference.enabled === false) return;
+      if (type === "tip" && preference) {
+        if (Number(data.tokens||0) < Math.max(1,Number(preference.minTokens)||1)) return;
+        if (preference.duration) data = Object.assign({},data,{duration:preference.duration});
+        if (preference.style && preference.style !== "tiered") data = Object.assign({},data,{tier:preference.style});
+      } else if (preference && preference.duration && (type === "viewer" || type === "vip" || type === "notification")) {
+        data = Object.assign({},data,{duration:preference.duration});
+      }
+    }
     if (type === "effect") {
       runEffect(data);
     } else if (type === "game_start" || type === "game_update" || type === "game_round" || type === "game_results") {

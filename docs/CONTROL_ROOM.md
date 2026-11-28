@@ -38,3 +38,13 @@ The Control Room publishes overlay presentation events. It is not a remote contr
 ## Verification
 
 The CI workflow checks `overlay/control.js` with `node --check`. The relay normalization test suite and Chaturbate bundle verifier continue to run unchanged. Browser-level validation should cover desktop and narrow iPhone widths, navigation, health refresh, saving/clearing credentials, game-card publishing, alert publishing, and the no-connected-overlay warning.
+
+
+## Popup Designer settings
+
+- The operator publishes an authenticated `overlay_settings` event through the existing `POST /event` route.
+- The Durable Object stores the settings under its existing storage namespace and broadcasts the update to connected overlay clients.
+- A newly connected overlay receives the last saved settings after its initial room connection message.
+- The overlay applies enable/disable preferences, the minimum token threshold for tip popups, selected tip presentation style, and configured popup durations.
+- These are presentation preferences only; they do not change Chaturbate event collection or native room state.
+- Settings remain private to the relay and are not written into URLs, browser activity logs, or source control.
