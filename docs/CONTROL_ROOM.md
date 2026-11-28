@@ -7,6 +7,9 @@ The hosted Control Room is the operator-facing presentation console for the Stre
 - **Overview:** live relay health, overlay-client count, last successful Chaturbate poll, failure count, and a local operator activity log.
 - **Game Studio:** manually publish game start, update, results, and end cards to the overlay. The Chaturbate game itself continues to run in the App V2 runtime.
 - **Broadcast Alerts:** compose a one-off overlay notice or load a quick transmission template.
+- **Effects Studio:** manually launch one of the restrained AFTERDARK pink-and-acid-green broadcast treatments.
+- **Popup Designer:** configure automatic event presentation preferences and sync them to connected overlays.
+- **Broadcast Elements:** edit and persist the goal, activity, and Brotherhood panels; goal progress is manually set by the operator.
 - **Room Systems:** quick-reference links for the existing broadcaster-only `/ab` command center.
 - **Connections:** configure the Worker URL and private `EVENT_INGEST_TOKEN`, test the relay, and inspect health diagnostics.
 
