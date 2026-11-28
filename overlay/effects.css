@@ -1,5 +1,5 @@
-/* AFTERDARK BROTHERHOOD — Dark Seduction broadcast treatments */
-:root{--ad-oxblood:#a12a70;--ad-wine:#ff55c7;--ad-champagne:#a6ff35;--ad-ivory:#f1e8df;--ad-smoke:#171216}
+/* AFTERDARK BROTHERHOOD — signature pink + acid-green broadcast treatments */
+:root{--ad-deep-pink:#a12a70;--ad-pink:#ff55c7;--ad-acid:#a6ff35;--ad-ivory:#e8e5ed;--ad-smoke:#171216}
 .effect-stage{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;isolation:isolate;--fx-time:3.2s}
 .effect-stage[hidden]{display:none}
 .effect-stage:before,.effect-stage:after{content:"";position:absolute;inset:0;pointer-events:none}
