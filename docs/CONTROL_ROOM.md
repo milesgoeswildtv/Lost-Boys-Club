@@ -7,6 +7,9 @@ The hosted Control Room is the operator-facing presentation console for the Stre
 - **Overview:** live relay health, overlay-client count, last successful Chaturbate poll, failure count, and a local operator activity log.
 - **Game Studio:** manually publish game start, update, results, and end cards to the overlay. The Chaturbate game itself continues to run in the App V2 runtime.
 - **Broadcast Alerts:** compose a one-off overlay notice or load a quick transmission template.
+- **Effects Studio:** manually launch one of the restrained AFTERDARK pink-and-acid-green broadcast treatments.
+- **Popup Designer:** configure automatic event presentation preferences and sync them to connected overlays.
+- **Broadcast Elements:** edit and persist the goal, activity, and Brotherhood panels; goal progress is manually set by the operator.
 - **Room Systems:** quick-reference links for the existing broadcaster-only `/ab` command center.
 - **Connections:** configure the Worker URL and private `EVENT_INGEST_TOKEN`, test the relay, and inspect health diagnostics.
 
@@ -48,3 +51,13 @@ The CI workflow checks `overlay/control.js` with `node --check`. The relay norma
 - The overlay applies enable/disable preferences, the minimum token threshold for tip popups, selected tip presentation style, and configured popup durations.
 - These are presentation preferences only; they do not change Chaturbate event collection or native room state.
 - Settings remain private to the relay and are not written into URLs, browser activity logs, or source control.
+
+ 
+## Persistent Broadcast Elements
+
+- The Broadcast Elements Studio publishes `overlay_state` through the existing authenticated `/event` route.
+- The Durable Object stores the latest layout under its existing storage namespace and restores it to each newly connected overlay.
+- Operators can show or hide the goal, activity, and Brotherhood rail panels, edit their labels, and set goal progress from 0–100%.
+- Goal progress is explicitly operator-managed. The Chaturbate Events API feed is not treated as a native goal counter, and no automatic progress is fabricated.
+- Optional goal announcements create a separate popup; quiet updates change only the persistent rail.
+- These controls affect presentation only and do not change Chaturbate native goals, tips, games, membership, or room state.
