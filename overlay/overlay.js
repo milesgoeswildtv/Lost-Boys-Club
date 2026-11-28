@@ -145,7 +145,7 @@
     clearInterval(gameClockTimer);
     $("game-window").classList.remove("visible");
     gameHideTimer = setTimeout(function () { $("game-window").hidden = true; }, 300);
-    state.activity = { title: "NO GAME RUNNING", detail: "THE FLOOR IS YOURS" };
+    state.activity = Object.assign({}, state.activity, { title: "NO GAME RUNNING", detail: "THE FLOOR IS YOURS" });
     render();
   }
 
@@ -214,34 +214,34 @@
       clearTimeout(gameHideTimer);
       var gameData = data;
       renderGame(gameData, type === "game_start");
-      state.activity = { title: safeText(data.title, "LIVE GAME", 42), detail: safeText(data.detail || data.statusLabel, "GAME IN PROGRESS", 72) };
+      state.activity = Object.assign({}, state.activity, { title: safeText(data.title, "LIVE GAME", 42), detail: safeText(data.detail || data.statusLabel, "GAME IN PROGRESS", 72) });
       render();
     } else if (type === "game_end") {
       clearTimeout(gameHideTimer);
       renderGame(Object.assign({}, data, { statusLabel: data.statusLabel || "GAME COMPLETE" }), false);
-      state.activity = { title: safeText(data.title, "GAME COMPLETE", 42), detail: safeText(data.detail, "ROUND FINISHED", 72) };
+      state.activity = Object.assign({}, state.activity, { title: safeText(data.title, "GAME COMPLETE", 42), detail: safeText(data.detail, "ROUND FINISHED", 72) });
       render();
       gameHideTimer = setTimeout(closeGame, Math.max(2500, Math.min(8000, Number(data.displayMs) || 5000)));
     } else if (type === "goal" || type === "goal_update") {
-      state.goal = {
+      state.goal = Object.assign({}, state.goal, {
         title: safeText(data.title, "ROOM GOAL", 42),
         percent: Math.max(0, Math.min(100, Number(data.percent) || 0)),
         detail: safeText(data.detail, "PROGRESS UPDATED", 72)
-      };
+      });
       render();
       if (data.announce !== false) showEvent({ eyebrow: "ROOM GOAL", title: state.goal.title, message: state.goal.detail }, "goal");
     } else if (type === "activity" || type === "game_state") {
-      state.activity = {
+      state.activity = Object.assign({}, state.activity, {
         title: safeText(data.title, "ROOM ACTIVITY", 42),
         detail: safeText(data.detail, "ACTIVITY UPDATED", 72)
-      };
+      });
       render();
       if (data.announce) showEvent({ eyebrow: "LIVE ACTIVITY", title: state.activity.title, message: state.activity.detail }, "activity");
     } else if (type === "community" || type === "loyalty" || type === "vip" || type === "retention") {
-      state.community = {
+      state.community = Object.assign({}, state.community, {
         value: safeText(data.value, "BROTHERHOOD UPDATE", 48),
         detail: safeText(data.detail, "MEMBER RECOGNITION", 72)
-      };
+      });
       render();
       if (data.announce) showEvent({ eyebrow: safeText(data.eyebrow, "BROTHERHOOD", 48), title: safeText(data.title, state.community.value, 90), message: state.community.detail }, type);
     } else if (type === "tip" || type === "viewer" || type === "winner" || type === "notification" || type === "game_reveal") {
