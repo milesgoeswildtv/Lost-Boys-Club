@@ -1,10 +1,10 @@
 :root {
   --void:#050407;
   --pink:#ff55c7;
-  --pink-hot:#a6ff35;
+  --pink-hot:#ff8bd9;
   --pink-deep:#a12a70;
   --acid:#a6ff35;
-  --silver:#f1e8df;
+  --silver:#e8e5ed;
   --muted:#aaa3b1;
   --line:rgba(255,85,199,.52);
   --panel:rgba(5,4,9,.82);
@@ -107,28 +107,28 @@ body{font-family:Arial,Helvetica,sans-serif;color:var(--silver)}
 @media(max-width:700px){.game-window{left:16px;right:16px;bottom:205px;width:auto;max-height:38vh;padding:13px 14px 11px}.game-window-content{max-height:100px}.game-window-title{font-size:20px}.game-window-prompt{font-size:14px}.game-choice{padding:7px}.game-window-footer{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){.game-window{transition:none}}
 
-/* Dark Seduction finish: smoked glass, oxblood and warm champagne. */
+/* AFTERDARK finish: smoked glass, signature hot pink and acid green. */
 .storm-wash{opacity:.3;background:radial-gradient(ellipse at 3% 2%,rgba(161,42,112,.28),transparent 27%),radial-gradient(ellipse at 97% 2%,rgba(166,255,53,.09),transparent 25%),radial-gradient(ellipse at 50% 100%,rgba(161,42,112,.18),transparent 48%)}
 .frame{opacity:.52}
 .frame:before,.frame:after{background:linear-gradient(90deg,transparent,var(--pink),var(--silver));filter:drop-shadow(0 0 4px rgba(255,85,199,.55))}
 .brand-kicker{color:var(--acid);text-shadow:0 0 8px rgba(166,255,53,.25)}
-.brand-name{color:#f1e8df;text-shadow:0 1px 0 #fff2,0 0 16px rgba(161,42,112,.45)}
-.brand-name b{color:#a6ff35}
-.brand-wing,.wing-right{color:#a6ff35;text-shadow:0 0 10px rgba(166,255,53,.25)}
+.brand-name{color:#e8e5ed;text-shadow:0 1px 0 #fff2,0 0 16px rgba(255,85,199,.35)}
+.brand-name b{color:#ff8bd9}
+.brand-wing{color:#ff55c7;text-shadow:0 0 10px rgba(255,85,199,.35)}.wing-right{color:#a6ff35;text-shadow:0 0 10px rgba(166,255,53,.25)}
 .top-status{background:linear-gradient(90deg,transparent,rgba(12,8,10,.84),transparent);border-color:rgba(166,255,53,.25)}
 .live-dot{background:#a6ff35;box-shadow:0 0 9px rgba(166,255,53,.65)}
 .status-divider{color:#ff55c7}
-.bottom-rail{background:linear-gradient(90deg,rgba(10,7,9,.94),rgba(30,15,19,.9),rgba(10,7,9,.94));border-color:rgba(166,255,53,.35);clip-path:none;border-radius:4px;box-shadow:0 12px 38px rgba(0,0,0,.28),inset 0 0 28px rgba(161,42,112,.12)}
+.bottom-rail{background:linear-gradient(90deg,rgba(10,7,9,.94),rgba(30,15,19,.9),rgba(10,7,9,.94));border-color:rgba(166,255,53,.35);clip-path:none;border-radius:4px;box-shadow:0 12px 38px rgba(0,0,0,.28),inset 0 0 28px rgba(255,85,199,.10)}
 .rail-cell+.rail-cell{border-color:rgba(166,255,53,.2)}
 .rail-label{color:#a6ff35}
 .rail-label span{color:#ff55c7}
 .rail-value{text-shadow:0 0 10px rgba(161,42,112,.25)}
 .progress-track span{background:linear-gradient(90deg,#a12a70,#ff55c7,#a6ff35);box-shadow:0 0 8px rgba(166,255,53,.4)}
-.event-card{left:clamp(24px,4vw,76px);right:auto;bottom:150px;width:min(370px,32vw);padding:19px 23px 21px;background:linear-gradient(135deg,rgba(17,10,13,.97),rgba(43,17,25,.95));border:1px solid rgba(166,255,53,.55);border-radius:4px;clip-path:none;box-shadow:0 16px 48px rgba(0,0,0,.38),0 0 28px rgba(161,42,112,.22);backdrop-filter:blur(14px)}
+.event-card{left:clamp(24px,4vw,76px);right:auto;bottom:150px;width:min(370px,32vw);padding:19px 23px 21px;background:linear-gradient(135deg,rgba(17,10,13,.97),rgba(43,17,25,.95));border:1px solid rgba(166,255,53,.55);border-radius:4px;clip-path:none;box-shadow:0 16px 48px rgba(0,0,0,.38),0 0 28px rgba(255,85,199,.18);backdrop-filter:blur(14px)}
 .event-rule{height:1px;width:72px;background:linear-gradient(90deg,#ff55c7,#a6ff35);box-shadow:0 0 8px rgba(166,255,53,.28)}
 .event-eyebrow{color:#a6ff35}
-.event-title{color:#f1e8df;text-shadow:0 2px 14px rgba(0,0,0,.55)}
-.event-copy{color:#c9bdb7}
+.event-title{color:#e8e5ed;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.event-copy{color:#d7cbd6}
 .game-window{background:linear-gradient(135deg,rgba(13,9,11,.97),rgba(37,15,22,.96));border:1px solid rgba(166,255,53,.5);clip-path:none;border-radius:4px;box-shadow:0 16px 44px rgba(0,0,0,.4),0 0 24px rgba(161,42,112,.18)}
 @media(max-width:700px){.event-card{left:16px;right:16px;top:108px;bottom:auto;width:auto}}
 
