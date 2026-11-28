@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="./effects.css">
+<title>AFTERDARK BROTHERHOOD — Control Room</title>
+<style>
+:root{color-scheme:dark;--bg:#09090b;--panel:#111115;--panel2:#17171c;--line:#292930;--line2:#3b303b;--text:#f4f1f4;--muted:#a29ba5;--soft:#c9c2cb;--pink:#ff55c7;--acid:#a6ff35;--red:#ff55c7;--blue:#d9d0dc;--radius:15px;--shadow:0 18px 50px #0007}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 76% -12%,#2b1028 0,transparent 36%),radial-gradient(ellipse at 8% 40%,#17151b 0,transparent 34%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acid);outline-offset:2px}
+.app{min-height:100vh;display:grid;grid-template-columns:244px minmax(0,1fr)}.sidebar{position:sticky;top:0;height:100vh;padding:25px 16px 18px;border-right:1px solid #ffffff12;background:#0c0b0feF;display:flex;flex-direction:column;z-index:5}
+.brand{padding:4px 12px 25px}.brand-mark{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.16em;font-size:13px}.mark{width:30px;height:30px;border:1px solid var(--pink);display:grid;place-items:center;color:var(--pink);font:900 17px Georgia;transform:rotate(-5deg);box-shadow:3px 3px 0 #a6ff3530}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.24em;margin:9px 0 0 40px}
+.nav-label{padding:9px 12px;color:#716a75;font-size:9px;letter-spacing:.2em;font-weight:800}.nav{display:grid;gap:5px}.nav button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:1px solid transparent;background:transparent;color:#aaa3ae;text-align:left;border-radius:9px;font-size:12px;font-weight:700;transition:.18s}.nav button:hover{background:#ffffff08;color:white}.nav button.active{background:linear-gradient(100deg,#ff55c71c,#ff55c705);border-color:#ff55c73d;color:#fff}.nav .ico{width:19px;text-align:center;color:var(--pink);font-size:15px}.nav .nav-meta{margin-left:auto;font-size:9px;color:#79717d}
+.side-bottom{margin-top:auto;padding:14px 12px;border:1px solid var(--line);border-radius:11px;background:#ffffff04}.side-bottom b{display:block;font-size:10px;letter-spacing:.12em}.side-bottom p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
+.main{min-width:0;padding:24px clamp(16px,3vw,42px) 60px;max-width:1600px;width:100%;margin:0 auto}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px}.crumb{font-size:10px;color:var(--muted);letter-spacing:.18em;text-transform:uppercase}.top-actions{display:flex;align-items:center;gap:10px}.clock{font-variant-numeric:tabular-nums;color:var(--muted);font-size:11px}.connection-pill{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--line);border-radius:99px;background:#ffffff05;font-size:10px;letter-spacing:.1em;font-weight:800}.dot{width:7px;height:7px;border-radius:50%;background:#777;box-shadow:0 0 0 4px #7772}.dot.good{background:var(--acid);box-shadow:0 0 0 4px #a6ff3520}.dot.bad{background:var(--red);box-shadow:0 0 0 4px #ff55c720}
+.view{display:none;animation:appear .22s ease}.view.active{display:block}@keyframes appear{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+.eyebrow{color:var(--acid);font-size:9px;letter-spacing:.24em;font-weight:900;text-transform:uppercase}.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:22px;margin:8px 0 23px}.hero h1{margin:7px 0 8px;font-size:clamp(27px,4vw,43px);line-height:1.04;letter-spacing:-.045em;font-weight:850}.hero h1 em{font-style:normal;color:var(--pink)}.hero p{max-width:620px;margin:0;color:var(--muted);font-size:12px;line-height:1.7}.hero-mark{font:italic 700 12px Georgia;color:#d3c6d1;border-bottom:1px solid var(--pink);padding:0 0 7px 18px;white-space:nowrap}
+.grid{display:grid;gap:13px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}.card{background:linear-gradient(145deg,#17161c,#101014);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 8px 30px #0002;min-width:0}.stat{padding:16px 17px;position:relative;overflow:hidden}.stat:after{content:"";position:absolute;width:80px;height:80px;right:-32px;top:-38px;border:1px solid #ffffff0d;border-radius:50%;box-shadow:0 0 0 12px #ffffff04,0 0 0 24px #ffffff03}.stat-label{color:var(--muted);font-size:9px;letter-spacing:.15em;font-weight:800}.stat-value{font-size:25px;font-weight:850;letter-spacing:-.04em;margin:7px 0 1px;font-variant-numeric:tabular-nums}.stat-note{color:#827b86;font-size:10px}.accent{color:var(--acid)}.pink{color:var(--pink)}.red{color:var(--red)}
+.cols{grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr);align-items:start}.section-card{padding:19px;margin-bottom:14px}.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.card-head h2{margin:0;font-size:12px;letter-spacing:.13em;text-transform:uppercase}.subtle{color:var(--muted);font-size:10px}.tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:5px 8px;border-radius:99px;color:var(--muted);font-size:9px;letter-spacing:.1em;font-weight:800}.tag.live{border-color:#a6ff3545;color:var(--acid);background:#a6ff350b}
+.status-list{display:grid;gap:0}.status-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid #ffffff0a}.status-row:last-child{border:0}.status-name{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:650}.status-detail{font-size:10px;color:var(--muted);text-align:right}.mini-dot{width:6px;height:6px;border-radius:50%;background:#777}.mini-dot.good{background:var(--acid)}.mini-dot.warn{background:#e6b85a}.mini-dot.bad{background:var(--red)}
+.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.quick{border:1px solid var(--line);border-radius:10px;background:#ffffff04;padding:13px;text-align:left;color:var(--text);transition:.18s}.quick:hover{border-color:#ff55c766;background:#ff55c70b;transform:translateY(-1px)}.quick b{display:block;font-size:11px;margin-bottom:4px}.quick span{display:block;color:var(--muted);font-size:10px;line-height:1.45}.quick .qicon{font-size:16px;color:var(--pink);margin-bottom:7px}
+.callout{border:1px solid #ff55c73a;background:linear-gradient(100deg,#ff55c710,#a6ff3507);padding:15px;border-radius:11px}.callout b{font-size:11px}.callout p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+.actions{display:flex;flex-wrap:wrap;gap:8px}.btn{border:1px solid #51434f;background:#201a22;color:#f4edf4;padding:10px 13px;border-radius:8px;font-size:10px;font-weight:850;letter-spacing:.09em;text-transform:uppercase;transition:.16s}.btn:hover{border-color:var(--pink);background:#32172d}.btn.primary{background:var(--pink);border-color:var(--pink);color:#190d17}.btn.primary:hover{background:#ff83d9}.btn.positive{border-color:#799e43;background:#192112;color:var(--acid)}.btn.danger{border-color:#63323a;background:#251317;color:#ff9aa2}.btn.ghost{background:transparent}.btn:disabled{opacity:.5;cursor:wait}
+.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{min-width:0}.field.full{grid-column:1/-1}label{display:block;margin:0 0 6px;color:#aaa1ad;font-size:9px;letter-spacing:.15em;font-weight:850;text-transform:uppercase}input,select,textarea{width:100%;border:1px solid #37313b;background:#0b0a0e;color:var(--text);border-radius:8px;padding:11px 12px;min-height:41px}textarea{min-height:88px;resize:vertical;line-height:1.5}input::placeholder,textarea::placeholder{color:#69626d}input:focus,select:focus,textarea:focus{border-color:var(--pink);outline:0;box-shadow:0 0 0 3px #ff55c715}.help{color:#817985;font-size:10px;line-height:1.55;margin:7px 0 0}.divider{height:1px;background:#ffffff10;margin:17px 0}.button-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.preset-row{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 15px}.preset{border:1px solid var(--line);background:#ffffff05;color:#c9c0cc;border-radius:99px;padding:7px 10px;font-size:9px}.preset:hover,.preset.active{border-color:#ff55c777;color:#fff;background:#ff55c712}
+.feed-empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:11px;border:1px dashed #37313b;border-radius:10px}.feed-empty strong{display:block;color:#eee;margin-bottom:5px;font-size:12px}
+.log{display:grid;gap:0}.log-item{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #ffffff0a}.log-item:last-child{border:0}.log-time{font-size:9px;color:#817985;font-variant-numeric:tabular-nums}.log-title{font-size:10px;font-weight:750}.log-desc{font-size:9px;color:var(--muted)}.log-type{font-size:8px;color:var(--pink);letter-spacing:.1em}
+.system-note{padding:12px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:10px;line-height:1.6;background:#ffffff03}.system-note strong{color:#e8e1e9}
+.command{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff0a}.command:last-child{border:0}.command code{color:var(--acid);font-size:10px;overflow-wrap:anywhere}.copy{background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--muted);padding:5px 8px;font-size:9px}
+.notice{position:fixed;right:20px;bottom:20px;z-index:20;max-width:min(360px,calc(100vw - 40px));padding:13px 16px;border:1px solid #a6ff3555;border-radius:10px;background:#17191a;color:#efffe0;box-shadow:var(--shadow);font-size:11px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.2s}.notice.show{opacity:1;transform:none}
+.mobile-brand{display:none}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}.sidebar{width:214px}.app{grid-template-columns:214px minmax(0,1fr)}}
+@media(max-width:700px){.app{display:block}.sidebar{position:sticky;top:0;width:auto;height:auto;padding:10px 12px 9px;border-right:0;border-bottom:1px solid #ffffff14;background:#0b0a0ff5;backdrop-filter:blur(18px)}.brand{display:none}.mobile-brand{display:flex;align-items:center;justify-content:space-between;margin:0 2px 9px}.mobile-brand b{font-size:10px;letter-spacing:.14em}.mobile-brand small{font-size:9px;color:var(--muted)}.nav-label,.side-bottom{display:none}.nav{display:flex;gap:5px;overflow:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{flex:0 0 auto;width:auto;padding:8px 10px;font-size:10px;gap:7px}.nav .ico{font-size:12px;width:auto}.nav .nav-meta{display:none}.main{padding:17px 14px 45px}.topbar{margin-bottom:18px}.hero{display:block;margin-bottom:18px}.hero-mark{display:none}.hero h1{font-size:31px}.hero p{font-size:11px}.stats{gap:8px}.stat{padding:13px}.stat-value{font-size:22px}.stat-label{font-size:8px}.section-card{padding:15px}.field-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.clock{display:none}}
+@media(max-width:380px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.connection-pill{font-size:8px;padding:7px 8px}.quick-grid{grid-template-columns:1fr}}
+.effect-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.effect-tile{min-width:0;padding:12px;border:1px solid #302b34;border-radius:10px;background:#ffffff04}.effect-icon{display:block;color:var(--pink);font-size:17px;margin-bottom:8px}.effect-tile b{display:block;font-size:10px;letter-spacing:.1em}.effect-tile small{display:block;min-height:30px;margin:5px 0 10px;color:var(--muted);font-size:9px;line-height:1.5}.effect-actions{display:flex;gap:6px;flex-wrap:wrap}.effect-actions .btn{flex:1;padding:8px 7px;font-size:8px}.effect-preview-frame{position:relative;min-height:210px;overflow:hidden;border:1px solid #3a303a;border-radius:12px;background:radial-gradient(ellipse at 50% 50%,#352033,#09090b 70%);display:grid;place-items:center}.effect-preview-label{color:#a89eaa;font-size:9px;letter-spacing:.2em;font-weight:900;text-align:center}@media(max-width:700px){.effect-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:380px){.effect-grid{grid-template-columns:1fr}}
+
+.broadcast-preview{display:grid;gap:0;padding:14px;border:1px solid #ff55c755;border-radius:10px;background:linear-gradient(135deg,#09070b,#190d18)}.broadcast-preview-label{font-size:8px;letter-spacing:.2em;color:#a6ff35;margin-bottom:10px}.broadcast-preview-row{padding:10px 0;border-top:1px solid #ffffff12;min-width:0}.broadcast-preview-kicker{font-size:8px;letter-spacing:.15em;color:#a6ff35;margin-bottom:5px}.broadcast-preview-row strong{display:block;font:700 14px Georgia,serif;color:#f4edf4;overflow-wrap:anywhere}.broadcast-preview-row small{display:block;margin-top:5px;font-size:9px;color:#aaa3b1}.broadcast-preview-track{height:4px;margin-top:8px;background:#ffffff20}.broadcast-preview-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#a12a70,#ff55c7,#a6ff35);transition:width .2s}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark"><span class="mark">A</span> AFTERDARK</div><small>BROTHERHOOD · OPERATOR SYSTEM</small></div>
+  <div class="mobile-brand"><b>AFTERDARK BROTHERHOOD</b><small>CONTROL ROOM</small></div>
+  <div class="nav-label">COMMAND DECK</div>
+  <nav class="nav" aria-label="Control Room sections">
+    <button class="active" data-view="dashboard"><span class="ico">⌂</span>Overview</button>
+    <button data-view="games"><span class="ico">▣</span>Game Studio</button>
+    <button data-view="alerts"><span class="ico">◈</span>Broadcast Alerts</button>
+    <button data-view="effects"><span class="ico">✳</span>Effects Studio</button>
+    <button data-view="designer"><span class="ico">◈</span>Popup Designer</button>
+    <button data-view="broadcast"><span class="ico">▤</span>Broadcast Elements</button>
+    <button data-view="systems"><span class="ico">⌘</span>Room Systems</button>
+    <button data-view="connection"><span class="ico">⌁</span>Connections <span class="nav-meta" id="navHealth">—</span></button>
+  </nav>
+  <div class="side-bottom"><b>NO MAP. NO SUPERVISION.</b><p>Operator console · Streamlabs Mobile + Chaturbate Events API</p></div>
+</aside>
+<main class="main">
+  <header class="topbar"><div class="crumb">AFTERDARK / <span id="crumbCurrent">OVERVIEW</span></div><div class="top-actions"><span class="clock" id="clock">--:--:--</span><div class="connection-pill"><i class="dot" id="topDot"></i><span id="topStatus">CHECKING RELAY</span></div></div></header>
+
+  <section class="view active" id="view-dashboard">
+    <div class="hero"><div><div class="eyebrow">BROADCAST COMMAND CENTER</div><h1>THE NIGHT IS <em>YOURS.</em></h1><p>One place to run the on-stream experience. Monitor the relay, publish game windows, send room alerts, and jump to the Brotherhood's native room controls.</p></div><div class="hero-mark">GOOD COMPANY. QUESTIONABLE INTENTIONS.</div></div>
+    <div class="grid stats">
+      <article class="card stat"><div class="stat-label">EVENT BRIDGE</div><div class="stat-value" id="statFeed">—</div><div class="stat-note" id="statFeedNote">Waiting for health check</div></article>
+      <article class="card stat"><div class="stat-label">OVERLAY CLIENTS</div><div class="stat-value" id="statClients">—</div><div class="stat-note">Connected WebSocket sessions</div></article>
+      <article class="card stat"><div class="stat-label">LAST FEED SUCCESS</div><div class="stat-value" id="statLast">—</div><div class="stat-note" id="statLastNote">Chaturbate Events API</div></article>
+      <article class="card stat"><div class="stat-label">POLL FAILURES</div><div class="stat-value" id="statFailures">—</div><div class="stat-note" id="statFailureNote">Consecutive upstream failures</div></article>
+    </div>
+    <div class="grid cols">
+      <div>
+        <article class="card section-card"><div class="card-head"><h2>System readiness</h2><span class="tag" id="readinessTag">AWAITING CHECK</span></div><div class="status-list" id="readinessList">
+          <div class="status-row"><span class="status-name"><i class="mini-dot"></i>Overlay credentials</span><span class="status-detail">Checking…</span></div>
+          <div class="status-row"><span class="status-name"><i class="mini-dot"></i>Chaturbate event feed</span><span class="status-detail">Checking…</span></div>
+          <div class="status-row"><span class="status-name"><i class="mini-dot"></i>Operator publishing</span><span class="status-detail">Checking…</span></div>
+          <div class="status-row"><span class="status-name"><i class="mini-dot"></i>Stream overlay session</span><span class="status-detail">Checking…</span></div>
+        </div><div class="button-row"><button class="btn" id="refreshHealth">Refresh health</button><button class="btn ghost" data-go="connection">Connection settings →</button></div></article>
+        <article class="card section-card"><div class="card-head"><h2>Operator shortcuts</h2><span class="subtle">PUBLISH TO STREAM</span></div><div class="quick-grid">
+          <button class="quick" data-go="games"><div class="qicon">▣</div><b>Open a game window</b><span>Publish a prompt, round timer and player instructions.</span></button>
+          <button class="quick" data-go="alerts"><div class="qicon">◈</div><b>Send a room alert</b><span>Push a custom announcement to the live overlay.</span></button>
+          <button class="quick" data-go="systems"><div class="qicon">⌘</div><b>Manage room systems</b><span>Jump to native Chaturbate owner commands.</span></button>
+          <button class="quick" id="testOverlay"><div class="qicon">✳</div><b>Send a test transmission</b><span>Verify that the overlay receives operator events.</span></button>
+        </div></article>
+      </div>
+      <div>
+        <article class="card section-card"><div class="card-head"><h2>Operator activity</h2><span class="tag">THIS BROWSER</span></div><div id="activityLog" class="log"><div class="feed-empty"><strong>No operator actions yet.</strong>Published actions from this browser will appear here. This is a local activity log, not a Chaturbate event archive.</div></div></article>
+        <article class="card section-card"><div class="card-head"><h2>Bridge notes</h2><span class="tag live">LIVE PIPELINE</span></div><div class="callout"><b>Automatic events are separate from manual controls.</b><p>The Worker can forward supported Chaturbate room events automatically. This console publishes operator-created overlay cards. It does not read private game answers, scores or winner state from Chaturbate's app storage.</p></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-games">
+    <div class="hero"><div><div class="eyebrow">01 / LIVE PRESENTATION</div><h1>GAME <em>STUDIO.</em></h1><p>Build the on-stream game card. The room game still runs in Chaturbate; this studio controls the presentation shown on your Streamlabs overlay.</p></div></div>
+    <div class="grid cols">
+      <article class="card section-card">
+        <div class="card-head"><h2>Game window composer</h2><span class="tag">MANUAL PUBLISH</span></div>
+        <div class="field-grid">
+          <div class="field full"><label for="game">Game / module</label><select id="game"><option>Codebreaker</option><option>Word Scramble</option><option>Dirty Would You Rather</option><option>Position Impossible</option><option>Dirty Charades</option><option>Guess the Number</option><option>One Word Story</option><option>Afterdark Dare Deck</option><option>Caption Clash</option><option>Higher or Lower</option><option>Couple Trivia</option><option>Three Doors</option><option>Custom</option></select></div>
+          <div class="field"><label for="seconds">Countdown (seconds)</label><input id="seconds" type="number" min="0" max="3600" value="75"></div>
+          <div class="field"><label for="round">Round label</label><input id="round" value="ROUND 01" maxlength="32"></div>
+          <div class="field full"><label for="prompt">Prompt / question</label><textarea id="prompt" maxlength="500" placeholder="Write the exact prompt viewers should see…"></textarea></div>
+          <div class="field full"><label for="instructions">How to play / chat command</label><input id="instructions" maxlength="180" placeholder="Example: Type !word followed by your answer."></div>
+          <div class="field full"><label for="detail">Small detail (optional)</label><input id="detail" maxlength="140" placeholder="Example: First correct answer wins."></div>
+        </div>
+        <div class="divider"></div><div class="actions"><button class="btn primary" data-action="game_start">Open game window</button><button class="btn" data-action="game_update">Update window</button><button class="btn" data-action="game_results">Show results</button><button class="btn danger" data-action="game_end">End game</button><button class="btn ghost" data-action="close">Close card</button></div>
+        <p class="help">Results are an operator-published display card. The Control Room does not calculate winners or fetch hidden game state.</p>
+      </article>
+      <div>
+        <article class="card section-card"><div class="card-head"><h2>Presentation checklist</h2></div><div class="status-list"><div class="status-row"><span class="status-name">Prompt visible</span><span class="status-detail">Use short, readable copy</span></div><div class="status-row"><span class="status-name">Timer configured</span><span class="status-detail">0 = no countdown</span></div><div class="status-row"><span class="status-name">Instructions clear</span><span class="status-detail">Include the chat command</span></div><div class="status-row"><span class="status-name">Results verified</span><span class="status-detail">Confirm in room first</span></div></div></article>
+        <article class="card section-card"><div class="card-head"><h2>Quick templates</h2></div><div class="preset-row"><button class="preset" data-template="code">Codebreaker</button><button class="preset" data-template="trivia">Trivia</button><button class="preset" data-template="caption">Caption Clash</button><button class="preset" data-template="custom">Blank slate</button></div><div class="system-note">Templates fill the composer only. Nothing is published until you press an action button.</div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-alerts">
+    <div class="hero"><div><div class="eyebrow">02 / ROOM COMMUNICATION</div><h1>BROADCAST <em>ALERTS.</em></h1><p>Send clean, high-contrast announcements directly to the live overlay. Keep it sharp. The room doesn't need a paragraph every thirty seconds.</p></div></div>
+    <div class="grid cols">
+      <article class="card section-card"><div class="card-head"><h2>Compose transmission</h2><span class="tag">OVERLAY NOTICE</span></div>
+        <div class="field-grid"><div class="field"><label for="eyebrow">Category</label><input id="eyebrow" value="AFTERDARK TRANSMISSION" maxlength="48"></div><div class="field"><label for="duration">On-screen duration</label><select id="duration"><option value="4500">4.5 seconds</option><option value="6500" selected>6.5 seconds</option><option value="9000">9 seconds</option><option value="12000">12 seconds</option></select></div><div class="field full"><label for="alertTitle">Headline</label><input id="alertTitle" value="THE NIGHT IS JUST GETTING STARTED" maxlength="90"></div><div class="field full"><label for="message">Message</label><textarea id="message" maxlength="260" placeholder="Type your announcement…"></textarea><p class="help">Keep the headline under 90 characters and the message under 260.</p></div></div>
+        <div class="button-row"><button class="btn primary" id="sendAlert">Send alert to stream</button><button class="btn ghost" id="clearAlert">Clear composer</button></div>
+      </article>
+      <div><article class="card section-card"><div class="card-head"><h2>Quick transmissions</h2></div><div class="quick-grid">
+        <button class="quick" data-alert="welcome"><div class="qicon">✦</div><b>Welcome in</b><span>New faces, same questionable decisions.</span></button>
+        <button class="quick" data-alert="game"><div class="qicon">▣</div><b>Game time</b><span>Round is open. Get in the chat.</span></button>
+        <button class="quick" data-alert="break"><div class="qicon">☕</div><b>Quick break</b><span>Stepping away. Don't burn the place down.</span></button>
+        <button class="quick" data-alert="back"><div class="qicon">↗</div><b>We're back</b><span>Transmission resumed.</span></button>
+      </div></article><article class="card section-card"><div class="callout"><b>One click means one transmission.</b><p>Quick alerts load the composer. Review or edit the copy, then press Send alert to stream.</p></div></article></div>
+    </div>
+  </section>
+
+  
+  <section class="view" id="view-effects">
+    <div class="hero"><div><div class="eyebrow">03 / THE ROOM'S ATMOSPHERE</div><h1>AFTER HOURS <em>STUDIO.</em></h1><p>Atmospheric treatments for a seductive late-night broadcast. Every effect is edge-led, camera-conscious and temporary.</p></div><div class="hero-mark">LET THE ROOM BREATHE.</div></div>
+    <div class="grid cols"><div><article class="card section-card">
+      <div class="card-head"><h2>Atmosphere library</h2><span class="tag live">MANUAL TRIGGER</span></div>
+      <div class="field-grid"><div class="field"><label for="effectDuration">Treatment duration</label><select id="effectDuration"><option value="1800">Quick accent · 1.8 sec</option><option value="3200" selected>Signature · 3.2 sec</option><option value="5200">Lingering · 5.2 sec</option><option value="7500">Extended · 7.5 sec</option></select></div><div class="field"><label for="effectIntensity">Presence</label><select id="effectIntensity"><option value="1">Whisper</option><option value="2" selected>Noticeable</option><option value="3">Statement</option></select></div></div>
+      <div class="divider"></div><div class="effect-grid"><article class="effect-tile"><span class="effect-icon">❧</span><b>VELVET CURTAIN</b><small>A soft smoked frame edged in signature pink draws in, then parts.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="velvet_curtain">Preview</button><button class="btn primary" data-effect="velvet_curtain">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">◌</span><b>AFTER HOURS</b><small>Warm ambient light settles around the broadcast perimeter.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="after_hours">Preview</button><button class="btn primary" data-effect="after_hours">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">✧</span><b>GOLDEN HOUR</b><small>Hot-pink and acid-green light drifts quietly along the frame.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="golden_hour">Preview</button><button class="btn primary" data-effect="golden_hour">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">◦</span><b>CHAMPAGNE</b><small>Fine bubbles rise at the sides — celebratory, never cluttered.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="champagne">Preview</button><button class="btn primary" data-effect="champagne">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">〰</span><b>SILK</b><small>Translucent silk-like ribbons glide across the outer edges.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="silk">Preview</button><button class="btn primary" data-effect="silk">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">≈</span><b>HEATWAVE</b><small>A restrained warm-air shimmer ripples around the border.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="heatwave">Preview</button><button class="btn primary" data-effect="heatwave">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">◎</span><b>SOFT SPOTLIGHT</b><small>A gentle theatrical glow blooms behind the room frame.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="soft_spotlight">Preview</button><button class="btn primary" data-effect="soft_spotlight">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">✿</span><b>ROSE PETALS</b><small>A few stylized pink petals drift down the far edges.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="rose_petals">Preview</button><button class="btn primary" data-effect="rose_petals">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">◇</span><b>PRIVATE ACCESS</b><small>An exclusive smoked-glass VIP presentation.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="private_access">Preview</button><button class="btn primary" data-effect="private_access">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">✦</span><b>THE ENCORE</b><small>A layered pink-and-green flourish for a standout moment.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="encore">Preview</button><button class="btn primary" data-effect="encore">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">★</span><b>THE HEADLINER</b><small>A premium room-title reveal with a velvet light sweep.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="headliner">Preview</button><button class="btn primary" data-effect="headliner">Launch</button></div></article>
+        <article class="effect-tile"><span class="effect-icon">☾</span><b>MIDNIGHT GLOW</b><small>A low pink halo slowly breathes around the perimeter.</small><div class="effect-actions"><button class="btn ghost" data-effect-preview="midnight_glow">Preview</button><button class="btn primary" data-effect="midnight_glow">Launch</button></div></article></div><div class="button-row"><button class="btn danger" id="clearEffectPreview">Clear preview</button><span class="help">Preview is local. Launch sends the treatment to the live overlay.</span></div>
+    </article></div><div>
+      <article class="card section-card"><div class="card-head"><h2>Atmosphere preview</h2><span class="tag">LOCAL ONLY</span></div><div class="effect-preview-frame"><div id="effect-preview-stage" class="effect-stage effect-preview" aria-hidden="true"></div><div class="effect-preview-label">AFTERDARK / PRIVATE HOURS</div></div><p class="help">These treatments frame the broadcast. They do not cover the camera or interrupt the room.</p></article>
+      <article class="card section-card"><div class="callout"><b>Understated by design.</b><p>Signature hot pink, acid green, smoked glass and soft silver typography. No arcade effects, warning graphics, screen shake or confetti.</p></div></article>
+      <article class="card section-card"><div class="system-note">Effects are temporary, pointer-transparent presentation layers. Reduced-motion settings are respected.</div></article>
+    </div></div>
+  </section>
+
+  <section class="view" id="view-designer">
+    <div class="hero"><div><div class="eyebrow">04 / AUTOMATIC EVENT PRESENTATION</div><h1>POPUP <em>DESIGNER.</em></h1><p>Shape how AFTERDARK reacts to the room. These settings are stored by the existing relay and sync to connected overlays, including after a reconnect.</p></div><div class="hero-mark">THE ROOM MOVES. THE OVERLAY ANSWERS.</div></div>
+    <div class="grid cols">
+      <article class="card section-card">
+        <div class="card-head"><h2>Automatic event controls</h2><span class="tag live" id="designerStatus">LOCAL DEFAULTS</span></div>
+        <div class="system-note">Turn event reactions on or off, set minimum tip amounts, and choose how long each popup stays visible. Disabling a popup never disables the underlying Chaturbate event feed or room feature.</div>
+        <div class="divider"></div>
+        <div class="field-grid">
+          <div class="field"><label for="popupTipEnabled">Tip reactions</label><select id="popupTipEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label for="popupTipMin">Minimum tip (tokens)</label><input id="popupTipMin" type="number" min="1" max="100000" value="1"></div>
+          <div class="field"><label for="popupTipDuration">Tip popup duration</label><select id="popupTipDuration"><option value="4000">4 seconds</option><option value="5500" selected>5.5 seconds</option><option value="7000">7 seconds</option><option value="9000">9 seconds</option><option value="12000">12 seconds</option></select></div>
+          <div class="field"><label for="popupTipStyle">Tip presentation</label><select id="popupTipStyle"><option value="tiered">Tiered (automatic)</option><option value="standard">Standard</option><option value="spotlight">Spotlight</option><option value="minimal">Minimal</option></select></div>
+          <div class="field"><label for="popupViewerEnabled">Viewer arrivals</label><select id="popupViewerEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label for="popupViewerDuration">Arrival duration</label><select id="popupViewerDuration"><option value="3000">3 seconds</option><option value="4500">4.5 seconds</option><option value="6000" selected>6 seconds</option><option value="8000">8 seconds</option></select></div>
+          <div class="field"><label for="popupFollowEnabled">New follows</label><select id="popupFollowEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label for="popupFollowDuration">Follow duration</label><select id="popupFollowDuration"><option value="3000">3 seconds</option><option value="5000" selected>5 seconds</option><option value="7000">7 seconds</option><option value="9000">9 seconds</option></select></div>
+          <div class="field"><label for="popupFanclubEnabled">Fan-club joins</label><select id="popupFanclubEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label for="popupMediaEnabled">Media purchases</label><select id="popupMediaEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label for="popupOtherEnabled">Room notices & departures</label><select id="popupOtherEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+          <div class="field"><label for="popupIntensity">Visual intensity</label><select id="popupIntensity"><option value="1">Subtle</option><option value="2" selected>Balanced</option><option value="3">Bold</option></select></div>
+        </div>
+        <div class="button-row"><button class="btn primary" id="savePopupSettings">Save & sync to overlay</button><button class="btn ghost" id="resetPopupSettings">Reset defaults</button></div>
+        <p class="help">Changes are saved in the existing Durable Object relay, not only this browser. The overlay receives them immediately when connected and again when it reconnects.</p>
+      </article>
+      <div>
+        <article class="card section-card"><div class="card-head"><h2>Presentation preview</h2><span class="tag">LOCAL ONLY</span></div><div class="effect-preview-frame"><div id="popupPreview" class="popup-preview"><span id="popupPreviewEyebrow">AFTERDARK / AUTOMATIC REACTION</span><strong id="popupPreviewTitle">A MOMENT WORTH NOTICING.</strong><small id="popupPreviewCopy">Your event style preview appears here.</small></div></div><div class="button-row"><button class="btn" id="previewPopupSettings">Preview current style</button></div></article>
+        <article class="card section-card"><div class="callout"><b>Presentation only. No fake room controls.</b><p>These preferences affect overlay popups only. They do not change Chaturbate tipping, fan-club membership, media purchases, follows, goals, or event collection.</p></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-broadcast">
+    <div class="hero"><div><div class="eyebrow">06 / PERSISTENT BROADCAST LAYOUT</div><h1>BROADCAST <em>ELEMENTS.</em></h1><p>Control the three information panels on the stream overlay. Goal progress is operator-managed here; it is never presented as automatic Chaturbate tip tracking.</p></div><div class="hero-mark">SET THE SCENE. KEEP IT LIVE.</div></div>
+    <div class="grid cols">
+      <article class="card section-card">
+        <div class="card-head"><h2>Persistent room layout</h2><span class="tag live" id="broadcastStateTag">LOCAL EDITS</span></div>
+        <div class="system-note">Publish saves these values in the existing relay. Connected overlays update immediately and newly connected overlays restore the last saved layout. This is presentation state only.</div>
+        <div class="divider"></div>
+        <div class="field-grid">
+          <div class="field"><label for="goalEnabled">Room goal panel</label><select id="goalEnabled"><option value="true">Visible</option><option value="false">Hidden</option></select></div>
+          <div class="field"><label for="goalPercent">Goal progress (%)</label><input id="goalPercent" type="number" min="0" max="100" value="0"></div>
+          <div class="field full"><label for="goalTitle">Goal headline</label><input id="goalTitle" maxlength="42" value="THE NIGHT'S BUSINESS"></div>
+          <div class="field full"><label for="goalDetail">Goal supporting line</label><input id="goalDetail" maxlength="72" value="WAITING FOR THE NEXT MILESTONE"></div>
+          <div class="field full"><label for="goalAnnounce">Announce goal changes</label><select id="goalAnnounce"><option value="false" selected>Quiet update — rail only</option><option value="true">Also show a popup</option></select></div>
+        </div>
+        <div class="divider"></div>
+        <div class="field-grid">
+          <div class="field"><label for="activityEnabled">Current activity panel</label><select id="activityEnabled"><option value="true">Visible</option><option value="false">Hidden</option></select></div>
+          <div class="field"><label for="communityEnabled">Brotherhood panel</label><select id="communityEnabled"><option value="true">Visible</option><option value="false">Hidden</option></select></div>
+          <div class="field"><label for="activityTitle">Activity headline</label><input id="activityTitle" maxlength="42" value="NO GAME RUNNING"></div>
+          <div class="field"><label for="communityValue">Brotherhood headline</label><input id="communityValue" maxlength="48" value="MEMBERS · LOYALTY · VIP"></div>
+          <div class="field"><label for="activityDetail">Activity supporting line</label><input id="activityDetail" maxlength="72" value="THE FLOOR IS YOURS"></div>
+          <div class="field"><label for="communityDetail">Brotherhood supporting line</label><input id="communityDetail" maxlength="72" value="WELCOME TO THE AFTERDARK"></div>
+        </div>
+        <div class="button-row"><button class="btn primary" id="publishBroadcastState">Publish & persist layout</button><button class="btn" id="previewBroadcastState">Preview locally</button><button class="btn ghost" id="resetBroadcastState">Reset defaults</button></div>
+        <p class="help">Changes do not alter Chaturbate's native goal, tip counter, member records, game state or room controls.</p>
+      </article>
+      <div>
+        <article class="card section-card"><div class="card-head"><h2>Live layout preview</h2><span class="tag">LOCAL ONLY</span></div>
+          <div class="broadcast-preview">
+            <div class="broadcast-preview-label">AFTERDARK / BROADCAST RAIL</div>
+            <div class="broadcast-preview-row"><div class="broadcast-preview-kicker">✦ ROOM GOAL</div><strong id="broadcastPreviewGoal">THE NIGHT'S BUSINESS</strong><div class="broadcast-preview-track"><i id="broadcastPreviewProgress"></i></div><small id="broadcastPreviewGoalDetail">WAITING FOR THE NEXT MILESTONE</small></div>
+            <div class="broadcast-preview-row"><div class="broadcast-preview-kicker">⚡ CURRENT ACTIVITY</div><strong id="broadcastPreviewActivity">NO GAME RUNNING</strong><small id="broadcastPreviewActivityDetail">THE FLOOR IS YOURS</small></div>
+            <div class="broadcast-preview-row"><div class="broadcast-preview-kicker">♜ BROTHERHOOD</div><strong id="broadcastPreviewCommunity">MEMBERS · LOYALTY · VIP</strong><small id="broadcastPreviewCommunityDetail">WELCOME TO THE AFTERDARK</small></div>
+          </div>
+          <p class="help">This preview reflects the current form values, not the live Chaturbate room state.</p>
+        </article>
+        <article class="card section-card"><div class="callout"><b>Manual means honest.</b><p>Set the progress percentage from your actual room goal. The overlay will not invent progress or imply that the event feed is a native goal tracker.</p></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-systems">
+    <div class="hero"><div><div class="eyebrow">03 / NATIVE ROOM OPERATIONS</div><h1>ROOM <em>SYSTEMS.</em></h1><p>These features run inside the Chaturbate App V2 environment. Use the broadcaster-only /ab command center in your room chat to operate their real state.</p></div></div>
+    <div class="grid cols">
+      <article class="card section-card"><div class="card-head"><h2>Brotherhood command map</h2><span class="tag">OWNER CHAT</span></div>
+        <div class="command"><div><b>Open main command center</b><br><code>/ab</code></div><button class="copy" data-copy="/ab">COPY</button></div>
+        <div class="command"><div><b>Open live dashboard</b><br><code>/ab 9</code></div><button class="copy" data-copy="/ab 9">COPY</button></div>
+        <div class="command"><div><b>Games menu</b><br><code>/ab 1</code></div><button class="copy" data-copy="/ab 1">COPY</button></div>
+        <div class="command"><div><b>Goals menu</b><br><code>/ab 2</code></div><button class="copy" data-copy="/ab 2">COPY</button></div>
+        <div class="command"><div><b>Rewards menu</b><br><code>/ab 4</code></div><button class="copy" data-copy="/ab 4">COPY</button></div>
+        <div class="command"><div><b>Giveaways menu</b><br><code>/ab 6</code></div><button class="copy" data-copy="/ab 6">COPY</button></div>
+        <div class="command"><div><b>Viewer queue</b><br><code>/ab 7</code></div><button class="copy" data-copy="/ab 7">COPY</button></div>
+        <div class="command"><div><b>Settings menu</b><br><code>/ab 10</code></div><button class="copy" data-copy="/ab 10">COPY</button></div>
+      </article>
+      <div><article class="card section-card"><div class="card-head"><h2>System boundaries</h2></div><div class="status-list"><div class="status-row"><span class="status-name">Games & rounds</span><span class="status-detail">Native Chaturbate</span></div><div class="status-row"><span class="status-name">Goals & tip tracking</span><span class="status-detail">Native Chaturbate</span></div><div class="status-row"><span class="status-name">Loyalty & rewards</span><span class="status-detail">Native Chaturbate</span></div><div class="status-row"><span class="status-name">Giveaways & queue</span><span class="status-detail">Native Chaturbate</span></div><div class="status-row"><span class="status-name">Overlay presentation</span><span class="status-detail">This Control Room</span></div></div></article><article class="card section-card"><div class="callout"><b>No fake controls.</b><p>This page does not pretend to approve reward requests, change points, draw giveaways or alter game-engine state. Those operations stay in the native owner command flow until a secure stateful admin API is deliberately built.</p></div></article></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-connection">
+    <div class="hero"><div><div class="eyebrow">04 / RELAY & AUTHENTICATION</div><h1>CONNECTION <em>DECK.</em></h1><p>Configure the operator publishing path and inspect the live health response. Your operator token stays in this browser and is never displayed in the activity log.</p></div></div>
+    <div class="grid cols">
+      <article class="card section-card"><div class="card-head"><h2>Operator connection</h2><span class="tag" id="connectionTag">NOT CONFIGURED</span></div>
+        <div class="field-grid"><div class="field full"><label for="relay">Cloudflare Worker URL</label><input id="relay" type="url" autocomplete="url" spellcheck="false" placeholder="https://your-worker.workers.dev"></div><div class="field full"><label for="token">Private operator event token</label><input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the EVENT_INGEST_TOKEN"></div></div>
+        <p class="help">Use the operator event token, not the overlay WebSocket token. Health checks verify the Worker/feed; the operator token is validated only when you publish an event. Never paste either token into a public chat or screenshot.</p>
+        <div class="button-row"><button class="btn primary" id="save">Save on this device</button><button class="btn" id="test">Check relay health</button><button class="btn ghost" id="forget">Clear saved access</button></div>
+      </article>
+      <div><article class="card section-card"><div class="card-head"><h2>Live relay diagnostics</h2><span class="tag" id="diagTag">NO DATA</span></div><div class="status-list" id="diagList"><div class="status-row"><span class="status-name">Service</span><span class="status-detail">Awaiting test</span></div><div class="status-row"><span class="status-name">Event feed</span><span class="status-detail">Awaiting test</span></div><div class="status-row"><span class="status-name">Last success</span><span class="status-detail">—</span></div><div class="status-row"><span class="status-name">Connected overlays</span><span class="status-detail">—</span></div></div><div class="button-row"><button class="btn" id="refreshDiag">Refresh diagnostics</button></div></article><article class="card section-card"><div class="system-note"><strong>Security notes</strong><br>• Credentials are stored in this browser's local storage only when you choose Save.<br>• Clearing browser storage or using a private tab removes saved access.<br>• Do not share this device profile with other operators.<br>• The health endpoint never returns secret values.</div></article></div>
+    </div>
+  </section>
+  <div class="notice" id="notice" role="status" aria-live="polite"></div>
+</main>
+</div>
+<script src="./control.js"></script>
+</body>
+</html>

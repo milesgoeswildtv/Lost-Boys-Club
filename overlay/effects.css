@@ -1,0 +1,68 @@
+/* AFTERDARK BROTHERHOOD — signature pink + acid-green broadcast treatments */
+:root{--ad-deep-pink:#a12a70;--ad-pink:#ff55c7;--ad-acid:#a6ff35;--ad-ivory:#e8e5ed;--ad-smoke:#171216}
+.effect-stage{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;isolation:isolate;--fx-time:3.2s}
+.effect-stage[hidden]{display:none}
+.effect-stage:before,.effect-stage:after{content:"";position:absolute;inset:0;pointer-events:none}
+.effect-stage .fx-message{position:absolute;left:50%;top:12%;transform:translateX(-50%);max-width:88vw;padding:10px 18px;border:1px solid #a6ff3555;border-radius:3px;background:linear-gradient(110deg,#180d12d9,#26131bd9);color:var(--ad-ivory);font:500 clamp(10px,1.5vw,16px)/1.2 Georgia,serif;letter-spacing:.24em;text-align:center;text-transform:uppercase;box-shadow:0 10px 38px #0005,0 0 35px #a12a7030;animation:ad-message-in .65s ease both}
+.effect-stage.effect-preview{position:absolute;inset:0;border-radius:12px;z-index:2}
+.effect-stage.effect-preview .fx-message{font-size:clamp(9px,1.5vw,14px)}
+.effect-stage.fx-velvet_curtain:before{inset:0 0 auto;height:100%;background:linear-gradient(90deg,#190813dd,transparent 22% 78%,#190813dd);clip-path:inset(0 0 0 0);animation:ad-curtain var(--fx-time) ease-in-out both}
+.effect-stage.fx-after_hours:before{inset:auto 0 0;height:32%;background:radial-gradient(ellipse at 50% 100%,#ff55c744,transparent 70%);animation:ad-breathe var(--fx-time) ease-in-out both}
+.effect-stage.fx-golden_hour:before{inset:0;background:linear-gradient(115deg,transparent 0 20%,#a6ff350c 45%,#f1e8df22 50%,#a6ff350b 55%,transparent 80%);transform:translateX(-100%);animation:ad-sweep var(--fx-time) ease both}
+.effect-stage.fx-champagne .fx-particle,.effect-stage.fx-golden_hour .fx-particle,.effect-stage.fx-rose_petals .fx-particle,.effect-stage.fx-encore .fx-particle{position:absolute;top:-5%;color:#ff8bd9;text-shadow:0 2px 12px #000;animation:ad-drift var(--fx-time) ease-in var(--fx-delay,0s) both}
+.effect-stage.fx-champagne .fx-particle{font-size:clamp(14px,2vw,24px);opacity:.55}
+.effect-stage.fx-golden_hour .fx-particle,.effect-stage.fx-encore .fx-particle{font-size:clamp(11px,1.7vw,20px);opacity:.75}
+.effect-stage.fx-rose_petals .fx-particle{color:#ff55c7;font-size:clamp(15px,2vw,24px);opacity:.75}
+.effect-stage.fx-silk:before,.effect-stage.fx-silk:after{inset:0;width:28%;background:linear-gradient(100deg,transparent,#f1e8df12 42%,#ff55c722 65%,transparent);filter:blur(5px);animation:ad-silk var(--fx-time) ease-in-out both}
+.effect-stage.fx-silk:after{left:auto;right:0;transform:scaleX(-1);animation-delay:.12s}
+.effect-stage.fx-heatwave:before{inset:0;background:linear-gradient(180deg,transparent 65%,#ff55c714);backdrop-filter:blur(.5px);animation:ad-heat var(--fx-time) ease-in-out both}
+.effect-stage.fx-soft_spotlight:before{inset:0;background:radial-gradient(ellipse at 50% 10%,#f1e8df28,transparent 48%);animation:ad-breathe var(--fx-time) ease-in-out both}
+.effect-stage.fx-private_access:before{inset:7% 5%;border:1px solid #a6ff3566;box-shadow:inset 0 0 70px #a12a7025,0 0 35px #a6ff3514;animation:ad-frame var(--fx-time) ease both}
+.effect-stage.fx-encore:before{inset:0;background:radial-gradient(ellipse at 50% 0,#a6ff3520,transparent 58%);animation:ad-breathe var(--fx-time) ease-in-out both}
+.effect-stage.fx-headliner:before{inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,#a6ff35,transparent);box-shadow:0 0 24px #a6ff3588;animation:ad-headliner var(--fx-time) ease both}
+.effect-stage.fx-midnight_glow:before{inset:auto 0 0;height:38%;background:radial-gradient(ellipse at 50% 100%,#a12a7050,transparent 72%);animation:ad-breathe var(--fx-time) ease-in-out both}
+.effect-stage.fx-headliner .fx-message{top:auto;bottom:12%;border-color:#a6ff3588}
+@keyframes ad-message-in{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes ad-curtain{0%{opacity:0;transform:scaleX(.3)}25%{opacity:1;transform:scaleX(1)}75%{opacity:.8}100%{opacity:0}}
+@keyframes ad-breathe{0%,100%{opacity:0}35%,65%{opacity:1}}
+@keyframes ad-sweep{0%{transform:translateX(-100%);opacity:0}25%{opacity:1}100%{transform:translateX(100%);opacity:0}}
+@keyframes ad-drift{0%{transform:translate3d(0,-5vh,0) rotate(-18deg);opacity:0}20%{opacity:.8}100%{transform:translate3d(var(--fx-x,10px),110vh,0) rotate(120deg);opacity:0}}
+@keyframes ad-silk{0%{transform:translateX(-25%) skewX(-8deg);opacity:0}35%{opacity:1}100%{transform:translateX(15%) skewX(8deg);opacity:0}}
+@keyframes ad-heat{0%,100%{opacity:0}30%,70%{opacity:.75}}
+@keyframes ad-frame{0%{opacity:0;inset:10% 8%}35%,70%{opacity:1;inset:7% 5%}100%{opacity:0}}
+@keyframes ad-headliner{0%{transform:scaleX(.1);opacity:0}35%{transform:scaleX(1);opacity:1}100%{opacity:0}}
+#event-card[data-theme="tip"]{border-color:#a6ff35;box-shadow:0 0 28px #a6ff3525}
+#event-card[data-theme="viewer"]{border-color:#ff55c7;box-shadow:0 0 26px #a12a7030}
+#event-card[data-theme="vip"],#event-card[data-theme="winner"]{border-color:#a6ff35;box-shadow:0 0 34px #a6ff3530}
+#event-card[data-theme="tip-small"]{border-color:#a12a70;box-shadow:0 0 18px #a12a7022}
+#event-card[data-theme="tip-standard"]{border-color:#a6ff35;box-shadow:0 0 26px #a6ff3528}
+#event-card[data-theme="tip-heavy"]{border-color:#a6ff35;box-shadow:0 0 36px #a6ff3545}
+#event-card[data-theme="tip-major"]{border-color:#ff55c7;box-shadow:0 0 42px #ff55c755}
+#event-card[data-theme="tip-legendary"]{border-color:#a6ff35;box-shadow:0 0 48px #a6ff3555,inset 0 0 24px #a12a7022;animation:tip-legendary-pulse 1.4s ease-in-out 2}
+#event-card[data-theme^="tip-"] .event-title{color:#f1e8df}
+#event-card[data-theme="tip-spotlight"]{border-color:#a6ff35;box-shadow:0 0 38px #a6ff3544}
+#event-card[data-theme="tip-minimal"]{border-color:#a12a70;box-shadow:0 8px 24px #0008}
+#event-card[data-theme="tip-standard"]{border-color:#a6ff35;box-shadow:0 0 26px #a6ff3528}
+.popup-preview{width:100%;max-width:390px;padding:24px 20px;border:1px solid #a6ff3588;border-radius:4px;background:linear-gradient(135deg,#1b0a17,#0d0a0c);box-shadow:0 14px 45px #0008,0 0 34px #a12a7035;text-align:center;display:grid;gap:10px}
+.popup-preview span{font-size:8px;letter-spacing:.24em;color:#a6ff35;font-weight:700}
+.popup-preview strong{font:500 clamp(16px,3vw,24px)/1.15 Georgia,serif;letter-spacing:.05em;color:#f1e8df}
+.popup-preview small{font-size:10px;letter-spacing:.12em;color:#b8a9a2}
+.popup-preview.style-spotlight{border-color:#a6ff35;box-shadow:0 0 48px #a6ff3535}
+.popup-preview.style-minimal{border-color:#a12a70;background:#111}
+.popup-preview.style-standard{border-color:#a6ff35}
+.effect-stage .fx-particle{pointer-events:none}
+@media(prefers-reduced-motion:reduce){.effect-stage:before,.effect-stage:after,.effect-stage .fx-particle,.effect-stage .fx-message{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* Distinct, restrained event identities — all share the same smoked-glass language. */
+#event-card[data-theme="follow"],#event-card[data-theme="notification"]{border-color:rgba(166,255,53,.48)}
+#event-card[data-theme="media"]{border-color:rgba(255,85,199,.8);box-shadow:0 16px 44px rgba(0,0,0,.4),0 0 32px rgba(161,42,112,.3)}
+#event-card[data-theme="fanclub"],#event-card[data-theme="vip"]{border-color:rgba(166,255,53,.8);box-shadow:0 16px 44px rgba(0,0,0,.4),0 0 34px rgba(166,255,53,.18)}
+#event-card[data-theme="goal"]{border-color:rgba(166,255,53,.72)}
+
+/* Signature palette: pink leads, acid green punctuates. Never replace the brand colors with gold or burgundy. */
+.effect-stage .fx-message{border-color:#ff55c7aa;box-shadow:0 10px 38px #0008,0 0 32px #ff55c733}
+.effect-stage.fx-champagne .fx-particle,.effect-stage.fx-golden_hour .fx-particle,.effect-stage.fx-encore .fx-particle{color:#a6ff35;text-shadow:0 0 12px #a6ff3588,0 2px 12px #000}
+.effect-stage.fx-rose_petals .fx-particle{color:#ff55c7;text-shadow:0 0 12px #ff55c788}
+.effect-stage.fx-private_access:before{border-color:#a6ff35aa;box-shadow:inset 0 0 70px #a12a7033,0 0 35px #a6ff3533}
+.effect-stage.fx-headliner:before{background:linear-gradient(90deg,transparent,#ff55c7,#a6ff35,transparent);box-shadow:0 0 24px #ff55c788}
+#event-card[data-theme="tip-legendary"]{border-color:#a6ff35;box-shadow:0 0 42px #a6ff3566,0 0 24px #ff55c755,inset 0 0 24px #a12a7033}
