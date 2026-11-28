@@ -73,7 +73,10 @@ const checks = [
   [read("overlay/effects.css").includes('data-theme="tip-legendary"') && read("overlay/effects.css").includes("tip-legendary-pulse"), "Overlay includes reduced-motion-aware legendary tip treatment"],
   [relay.includes('"overlay_settings"') && relay.includes('storage.put("overlaySettings"') && relay.includes('storage.get("overlaySettings"'), "Relay persists and restores popup presentation settings"],
   [overlayJs.includes('type === "overlay_settings"') && overlayJs.includes("popupSettings.events"), "Overlay applies synchronized automatic popup preferences"],
-  [read("overlay/control.html").includes('id="view-designer"') && read("overlay/control.js").includes('send("overlay_settings"'), "Control Room includes the Popup Designer and settings publish action"]
+  [read("overlay/control.html").includes('id="view-designer"') && read("overlay/control.js").includes('send("overlay_settings"'), "Control Room includes the Popup Designer and settings publish action"],
+  [relay.includes('storage.put("overlayState"') && relay.includes('storage.get("overlayState"'), "Relay persists and restores broadcast layout state"],
+  [overlayJs.includes('data.goal.announce === true') && overlayJs.includes('state.goal.enabled === false'), "Overlay renders optional broadcast panels and goal announcements"],
+  [read("overlay/control.html").includes('id="view-broadcast"') && read("overlay/control.js").includes('send("overlay_state"'), "Control Room includes persistent Broadcast Elements controls"]
 ];
 for (const [ok, label] of checks) {
   if (ok) console.log("PASS contract: " + label);
