@@ -81,6 +81,9 @@ export class AfterdarkRelay {
       if (event.type === "overlay_settings") {
         await this.state.storage.put("overlaySettings", event.data);
       }
+      if (event.type === "overlay_state") {
+        await this.state.storage.put("overlayState", event.data);
+      }
       this.broadcast(event);
       return Response.json({ ok: true, type: event.type, deliveredTo: this.state.getWebSockets().length });
     }
@@ -90,6 +93,8 @@ export class AfterdarkRelay {
     server.send(JSON.stringify({ type: "room", data: { status: "AFTERDARK CONNECTED", mode: this.env.CB_EVENTS_URL ? "LIVE EVENT FEED CONNECTING" : "OPERATOR CONTROL CONNECTED" } }));
     const savedSettings = await this.state.storage.get("overlaySettings");
     if (savedSettings) server.send(JSON.stringify({ type: "overlay_settings", data: savedSettings }));
+    const savedOverlayState = await this.state.storage.get("overlayState");
+    if (savedOverlayState) server.send(JSON.stringify({ type: "overlay_state", data: savedOverlayState }));
     if (this.env.CB_EVENTS_URL) await this.ensureAlarm();
     return new Response(null, { status: 101, webSocket: client });
   }
