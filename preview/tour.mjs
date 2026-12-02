@@ -95,7 +95,7 @@ function interact() {
 function stopTour() {
   clearTimeout(autoplayTimer);
   playing = false;
-  playButton.textContent = "▶ Play the tour";
+  playButton.textContent = "Play the tour";
 }
 
 function playScene() {
