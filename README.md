@@ -1,36 +1,37 @@
 # AFTERDARK BROTHERHOOD
 
-**Tagline:** NO MAP. NO SUPERVISION. QUESTIONABLE DECISIONS.
+**NO MAP. NO SUPERVISION. QUESTIONABLE DECISIONS.**
 
-An interactive Chaturbate room experience built around two adult boyfriends with a relaxed, alternative, stoner-adjacent, dark-humor personality. The tone is welcoming, flirty, irreverent, and chaotic without becoming spammy or hostile.
+Afterdark Brotherhood is an interactive Chaturbate App V2 room experience built around two performers. AFTERHOURS is its free-to-play game pack. The room also has a scoreboard, tip acknowledgments and goals, a configurable tip menu and announcements, and participation-based loyalty points.
 
-## Project structure
+## Development
 
-- `docs/PRODUCT_SPEC.md` — product identity, feature scope, rules, and release plan.
-- `docs/TEST_PLAN.md` — testbed and mobile QA checklist.
-- `chaturbate/` — source and implementation notes for the Chaturbate App V2 project.
+Clone this repository and use Node.js 22 or newer for local checks. The app scripts are plain JavaScript and the development suite uses built-in Node modules.
 
-## Technical boundaries
+```sh
+node --test tests/simulator.test.cjs
+```
 
-- The Chaturbate App V2 runtime is the primary execution environment.
-- Use supported Chaturbate event handlers, settings, KV storage, callbacks, shortcuts, and broadcast-panel APIs.
-- Do not assume arbitrary network access, external scripts, or a persistent external server.
-- GitHub is the source of truth for authored code, documentation, and release notes.
-- Test in Chaturbate Testbed before releasing to the live App Directory or adding an update to the live room.
-- No real-money gambling, paid-entry lotteries, misleading prize claims, or coercive tip mechanics. Games should be free to join unless a platform-compliant, clearly disclosed interaction is explicitly designed and reviewed.
+The authored JavaScript is the deployable source. Shared Code and the files under `chaturbate/handlers/` map to individual Developer Portal tabs. Check each script before staging it in Testbed.
 
-## Current milestone
+```sh
+for script in chaturbate/shared_code.js chaturbate/handlers/*.js; do
+  node --check "$script" || exit 1
+done
+```
 
-**M1 — Core + native panel implementation:** Shared Code, core event handlers, free Guess the Number game, persistent scoreboard, and the first native Broadcast Panel Update handler are authored in GitHub. The native panel still requires the new handler to be added in the Developer Portal, the exclusive Broadcast Panel permission to be granted, and Testbed/mobile verification before release.
+## Testbed deployment
 
-## Brand
+1. Use an isolated V2 app in the Developer Portal and record the source commit being deployed.
+2. Paste `chaturbate/shared_code.js` into **Shared Code**. Paste each file under `chaturbate/handlers/` into its matching event tab. Use **Chat Message** for `chat_message.js` and **Broadcast Panel Update** for `broadcast_panel_update.js`.
+3. Save and install the draft in Testbed. Grant **Broadcast panel** to verify the native panel. Exercise chat with that permission disabled as well.
+4. Run the [Testbed checklist](docs/TESTING.md) with a broadcaster and two viewer accounts. Record the result and device details before seeking approval for a live release.
 
-**AFTERDARK BROTHERHOOD**  
-NO MAP. NO SUPERVISION. QUESTIONABLE DECISIONS.
+## Project documentation
 
-Visual direction: underground alternative club / photocopied punk-flyer / worn zine. Black, dirty white, muted red. Avoid glossy casino styling, purple/gold palettes, excessive neon, and generic influencer aesthetics.
+- [Architecture and platform constraints](docs/ARCHITECTURE.md)
+- [Feature status](docs/FEATURE_STATUS.md) and [product specification](docs/PRODUCT_SPEC.md)
+- [Roadmap](docs/ROADMAP.md) and [ideas and opportunities](docs/IDEAS_AND_OPPORTUNITIES.md)
+- [Changelog](docs/CHANGELOG.md) and [testing record](docs/TESTING.md)
 
-
-## New source implementation
-
-The current feature branch adds an advanced sequential room-goal engine and a free-play loyalty/rewards system. See `docs/GOALS_AND_REWARDS.md`. These source changes still require portal deployment and Testbed/mobile QA.
+Games are free to join. Internal points have no monetary value. Tips support the room and its goals. The visual identity is an underground zine with black, off-white, and muted red.

@@ -1,0 +1,322 @@
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const test = require("node:test");
+const { runInNewContext } = require("node:vm");
+
+const sourceRoot = join(__dirname, "..", "chaturbate");
+const shared = readFileSync(join(sourceRoot, "shared_code.js"), "utf8");
+const handlers = Object.fromEntries([
+  "app_start", "app_stop", "broadcast_panel_update", "callback",
+  "chat_message", "tip_received", "user_enter"
+].map(name => [name, readFileSync(join(sourceRoot, "handlers", name + ".js"), "utf8")]));
+
+const ROUND_KEY = "lbc_afterhours_game_state";
+const CLAIM_KEY = "lbc_game_library_active";
+
+function room(initial = [], testModule = "") {
+  const store = new Map(initial);
+  const timers = new Map();
+  const notices = [];
+  const panels = [];
+  let reloads = 0;
+  let now = 1700000000000;
+  let failKey = null;
+  let rejectTimer = false;
+  const clock = { now: () => now };
+  const random = Object.create(Math);
+  random.random = () => 0;
+
+  function event(name, data = {}) {
+    const api = {
+      Date: clock,
+      Math: random,
+      $kv: {
+        get(key, fallback) { return store.has(key) ? store.get(key) : fallback; },
+        set(key, value) {
+          if (key === failKey) return false;
+          store.set(key, value);
+          return true;
+        }
+      },
+      $room: {
+        owner: "host",
+        sendNotice(message, options = {}) { notices.push({ message, to: options.toUsername }); },
+        reloadPanel() { reloads++; },
+        setPanelTemplate(template) { panels.push(template); }
+      },
+      $callback: {
+        label: data.label,
+        create(label, seconds) {
+          if (rejectTimer) return false;
+          timers.set(label, now + seconds * 1000);
+          return true;
+        },
+        cancel(label) { return timers.delete(label); }
+      }
+    };
+    if (data.$user) api.$user = data.$user;
+    if (data.$message) api.$message = data.$message;
+    if (data.$tip) api.$tip = data.$tip;
+    runInNewContext(shared + "\n" + testModule + "\n" + handlers[name], api, { filename: name + ".js" });
+    return api.LBC;
+  }
+
+  return {
+    store, notices, timers, panels, event,
+    reloads: () => reloads,
+    round: () => JSON.parse(store.get(ROUND_KEY) || "null"),
+    chat(body, username = "host") {
+      event("chat_message", { $message: { body }, $user: { username, isOwner: username === "host" } });
+    },
+    join(username) { event("user_enter", { $user: { username } }); },
+    tip(username, tokens, isAnon = false) {
+      event("tip_received", { $user: { username }, $tip: { tokens, isAnon } });
+    },
+    advance(seconds) { now += seconds * 1000; },
+    fire(label) {
+      timers.delete(label);
+      event("callback", { label });
+    },
+    restart() {
+      event("app_stop");
+      timers.clear();
+      event("app_start");
+    },
+    failWrites(key) { failKey = key; },
+    failTimers(value) { rejectTimer = value; },
+    points(username) {
+      return Number(event("broadcast_panel_update").rewards.balance(username));
+    }
+  };
+}
+
+test("Codebreaker loads the round on each event and settles once", () => {
+  const sim = room();
+  sim.chat("/ab codebreaker start");
+  const { secret, callbackLabel } = sim.round();
+  sim.chat("!code 9876", "alice");
+  sim.chat("!code 6789", "bob");
+  assert.equal(sim.round().attempts.alice, 1);
+  assert.equal(sim.round().attempts.bob, 1);
+  assert.equal(sim.notices.at(-1).to, "bob");
+  sim.chat("!code " + secret, "alice");
+  sim.fire(callbackLabel);
+  sim.chat("!code " + secret, "bob");
+  assert.equal(sim.round()?.active ?? false, false);
+  assert.equal(sim.points("alice"), 6);
+  assert.equal(sim.points("bob"), 1);
+  assert.equal(sim.notices.filter(n => /got it first/.test(n.message)).length, 1);
+});
+
+test("Codebreaker rejects repeat digits and caps attempts per viewer", () => {
+  const sim = room();
+  sim.chat("/ab codebreaker start");
+  sim.chat("!code 0000", "alice");
+  assert.equal(sim.points("alice"), 0);
+  for (let i = 0; i < 7; i++) sim.chat("!code 9876", "alice");
+  assert.equal(sim.round().attempts.alice, 6);
+  assert.equal(sim.points("alice"), 1);
+  assert.match(sim.notices.at(-1).message, /used all six/);
+});
+
+test("host controls reject viewers and prevent overlapping games", () => {
+  const sim = room();
+  sim.chat("/ab codebreaker start", "alice");
+  assert.equal(sim.round(), null);
+  sim.chat("/ab codebreaker start");
+  sim.chat("/ab scramble start");
+  sim.chat("/ab start");
+  sim.chat("/ab codebreaker stop", "alice");
+  assert.equal(sim.round().id, "codebreaker");
+  assert.equal(sim.store.has("lbc_v1_game"), false);
+  sim.chat("/ab codebreaker stop");
+  sim.chat("/ab start");
+  assert.equal(JSON.parse(sim.store.get("lbc_v1_game")).active, true);
+  sim.chat("/ab scramble start");
+  assert.equal(sim.round()?.active ?? false, false);
+});
+
+test("game status and the native panel identify the current game without exposing the answer", () => {
+  const sim = room();
+  sim.chat("/ab codebreaker start");
+  sim.chat("!game", "alice");
+  assert.equal(sim.notices.at(-1).to, "alice");
+  assert.match(sim.notices.at(-1).message, /Codebreaker.*!code/);
+  sim.event("broadcast_panel_update");
+  assert.match(JSON.stringify(sim.panels.at(-1)), /Codebreaker.*!code/);
+  assert.equal(JSON.stringify(sim.panels.at(-1)).includes(sim.round().secret), false);
+});
+
+test("restart restores the persisted deadline and ignores stale callbacks", () => {
+  const sim = room();
+  sim.chat("/ab codebreaker start");
+  const first = sim.round();
+  sim.advance(30);
+  sim.restart();
+  const restored = sim.round();
+  assert.equal(restored.endsAt, first.endsAt);
+  assert.equal(sim.timers.get(restored.callbackLabel), first.endsAt * 1000);
+  sim.fire(first.callbackLabel);
+  assert.equal(sim.round().active, true);
+  sim.advance(60);
+  sim.fire(restored.callbackLabel);
+  assert.equal(sim.round()?.active ?? false, false);
+  assert.equal(sim.notices.filter(n => /Time's up/.test(n.message)).length, 1);
+});
+
+test("expired round rejects a late winning answer and settles only once", () => {
+  const sim = room();
+  sim.chat("/ab codebreaker start");
+  const { secret, callbackLabel } = sim.round();
+  sim.advance(91);
+  sim.chat("!code " + secret, "alice");
+  sim.fire(callbackLabel);
+  assert.equal(sim.round()?.active ?? false, false);
+  assert.equal(sim.points("alice"), 0);
+  assert.equal(sim.notices.filter(n => /Time's up/.test(n.message)).length, 1);
+});
+
+test("an invalid stale pack claim cannot block a different game after upgrade", () => {
+  const sim = room([[CLAIM_KEY, JSON.stringify({ active: true, id: "codebreaker", name: "Codebreaker" })]]);
+  sim.chat("/ab scramble start");
+  assert.equal(sim.round().id, "word-scramble");
+  assert.equal(sim.notices.filter(n => /Unscramble this word/.test(n.message)).length, 1);
+  sim.chat("!word " + sim.round().answer, "bob");
+  assert.equal(sim.points("bob"), 6);
+});
+
+test("failed start never announces a live round and can be retried", () => {
+  const sim = room();
+  sim.failWrites(ROUND_KEY);
+  sim.chat("/ab codebreaker start");
+  assert.equal(sim.timers.size, 0);
+  assert.equal(sim.round(), null);
+  assert.equal(sim.notices.some(n => /Example: !code/.test(n.message)), false);
+  sim.failWrites(null);
+  sim.failTimers(true);
+  sim.chat("/ab codebreaker start");
+  assert.equal(sim.round(), null);
+  sim.failTimers(false);
+  sim.chat("/ab codebreaker start");
+  assert.equal(sim.round().active, true);
+});
+
+test("failed closure can be retried without announcing or crediting a winner twice", () => {
+  const sim = room();
+  sim.chat("/ab codebreaker start");
+  const command = "!code " + sim.round().secret;
+  sim.failWrites(ROUND_KEY);
+  sim.chat(command, "alice");
+  assert.equal(sim.round().active, true);
+  assert.equal(sim.points("alice"), 0);
+  assert.equal(sim.notices.some(n => /got it first/.test(n.message)), false);
+  sim.failWrites(null);
+  sim.chat(command, "alice");
+  assert.equal(sim.points("alice"), 6);
+  assert.equal(sim.notices.filter(n => /got it first/.test(n.message)).length, 1);
+});
+
+test("voting persists one vote per viewer and reports aggregate totals", () => {
+  const sim = room();
+  sim.chat("/ab wyr start");
+  const { callbackLabel } = sim.round();
+  sim.chat("!a", "alice");
+  sim.chat("!b", "alice");
+  sim.chat("!b", "bob");
+  sim.advance(45);
+  sim.fire(callbackLabel);
+  assert.match(sim.notices.at(-1).message, /A: 1 vote\nB: 1 vote/);
+  assert.equal(sim.points("alice"), 1);
+});
+
+test("both clue games accept aliases in a fresh event context", () => {
+  for (const [start, submit] of [["position", "position"], ["charades", "charade"]]) {
+    const sim = room();
+    sim.chat("/ab " + start + " start");
+    sim.chat("!" + submit + " " + sim.round().aliases[0], "alice");
+    assert.equal(sim.round()?.active ?? false, false);
+    assert.equal(sim.points("alice"), 6);
+  }
+});
+
+test("expired rounds settle at app startup", () => {
+  const sim = room();
+  sim.chat("/ab wyr start");
+  sim.advance(50);
+  sim.restart();
+  assert.equal(sim.round()?.active ?? false, false);
+  assert.equal(sim.timers.size, 0);
+  assert.match(sim.notices.at(-1).message, /Total votes: 0/);
+});
+
+test("welcome cooldown and anonymous tip accounting work alongside a round", () => {
+  const sim = room();
+  sim.chat("/ab codebreaker start");
+  sim.join("alice");
+  sim.join("alice");
+  sim.tip("alice", 10, true);
+  sim.tip("alice", 10, true);
+  assert.equal(sim.notices.filter(n => /wandered into/.test(n.message)).length, 1);
+  assert.equal(sim.notices.filter(n => /mystery supporter/.test(n.message)).length, 1);
+  assert.equal(JSON.parse(sim.store.get("lbc_m2_tip_stats")).totalTokens, 20);
+  assert.equal(JSON.parse(sim.store.get("lbc_m2_tip_stats")).largestName, "Anonymous supporter");
+  assert.equal(sim.points("alice"), 0);
+  assert.equal(sim.round().active, true);
+});
+
+test("a room goal and an After Hours round share one panel update", () => {
+  const sim = room();
+  sim.chat("/ab goal set 100 The Vault");
+  sim.chat("/ab scramble start");
+  sim.event("broadcast_panel_update");
+  assert.equal(sim.panels.length, 1);
+  assert.match(sim.panels[0].row1_value, /Word Scramble.*!game/);
+  assert.match(sim.panels[0].row2_label, /THE VAULT/);
+  sim.chat("!game", "alice");
+  assert.equal(sim.notices.at(-1).to, "alice");
+  assert.equal(sim.notices.at(-1).message.includes(sim.round().scrambled), true);
+});
+
+test("timeout retries the same round after a transient write failure", () => {
+  const sim = room();
+  sim.chat("/ab codebreaker start");
+  const { callbackLabel } = sim.round();
+  sim.advance(90);
+  sim.failWrites(ROUND_KEY);
+  sim.fire(callbackLabel);
+  assert.equal(sim.round().active, true);
+  assert.equal(sim.timers.has(callbackLabel), true);
+  assert.equal(sim.notices.some(n => /Time's up/.test(n.message)), false);
+  sim.advance(5);
+  sim.failWrites(null);
+  sim.fire(callbackLabel);
+  assert.equal(sim.round()?.active ?? false, false);
+  assert.equal(sim.notices.filter(n => /Time's up/.test(n.message)).length, 1);
+});
+
+test("one throwing game module does not prevent later modules or room controls from running", () => {
+  const sim = room([], [
+    'LBC.gameLibrary.register("broken", { onChatMessage: function () { throw new Error("broken"); } });',
+    'LBC.gameLibrary.register("observer", { onChatMessage: function () { LBC.notice("Observed"); } });'
+  ].join("\n"));
+  sim.chat("/ab codebreaker start");
+  assert.equal(sim.round().active, true);
+  assert.match(sim.notices.at(-1).message, /Observed/);
+  sim.chat("/ab codebreaker stop");
+  assert.equal(sim.round()?.active ?? false, false);
+});
+
+test("a round written in the original format can finish and credit its winner", () => {
+  const oldRound = {
+    id: "codebreaker", name: "Codebreaker", active: true, startedAt: 1700000000,
+    endsAt: 1700000090, callbackLabel: "lbc_afterhours_timeout_1700000000000_0",
+    secret: "0123", answer: "0123", attempts: {}
+  };
+  const sim = room([[ROUND_KEY, JSON.stringify(oldRound)], [CLAIM_KEY, JSON.stringify(oldRound)]]);
+  sim.chat("!code 0123", "alice");
+  assert.equal(sim.round()?.active ?? false, false);
+  assert.equal(sim.points("alice"), 6);
+  sim.chat("/ab wyr start");
+  assert.equal(sim.round().id, "would-you-rather");
+});

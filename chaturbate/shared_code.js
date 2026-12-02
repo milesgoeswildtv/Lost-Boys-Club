@@ -369,7 +369,24 @@ var LBC = (function () {
     LBC.notice("GOAL: /ab goal set 1000 Title · queue 1500 Next Goal · pause · resume · reset · extend 250 · milestones 10 25 50 75 100 · queue list · queue clear · off. Viewers: !goal.");
   };
   LBC.processRoomGoalTip=function(tokens){if(!(Number(tokens)>0))return;var g=read();if(!g.active||g.paused)return;var s=snap(g);if(!s)return;g.milestones.forEach(function(mark){var k=String(mark);if(s.percent>=mark&&!g.reached[k]){g.reached[k]=true;LBC.notice(mark===100?"🏁 GOAL REACHED — "+g.title+" · "+g.target+" tokens. Thank you.":"🏚️ "+g.title+" reached "+mark+"% · "+s.shown+" / "+g.target+" tokens.");}});if(s.percent>=100){g.active=false;g.completed=true;g.paused=false;g.lastCompleted={title:g.title,target:g.target,at:Date.now()};if(g.queue.length){var next=g.queue.shift();activate(g,Number(next.target),next.title);LBC.notice("🏁 NEXT GOAL: "+g.title+" · "+g.target+" tokens. Progress starts now.");}}save(g);};
-  LBC.updateGoalPanel=function(){var g=read(),s=snap(g);if(!s)return;var p=LBC.panelData();LBC.runtime.setPanelTemplate({template:"3_rows_of_labels",row1_label:"AFTERDARK BROTHERHOOD",row1_value:(p.game&&p.game.active)?"GAME LIVE":"BROTHERHOOD OPEN",row2_label:cleanTitle(g.title).toUpperCase().slice(0,18),row2_value:(g.paused?"PAUSED · ":g.active?"":g.completed?"REACHED · ":"OFF · ")+s.shown+"/"+g.target+" · "+s.percent+"%",row3_label:"HALL OF FAME",row3_value:(p.leader||"No champion yet")+" · "+(Number(p.rounds)||0)+" rounds"});};
+  LBC.updateGoalPanel = function (afterHours, panel) {
+    var goal = read();
+    var progress = snap(goal);
+    if (!progress) return false;
+
+    panel = panel || LBC.panelData();
+    var status = goal.paused ? "PAUSED · " : goal.active ? "" : goal.completed ? "REACHED · " : "OFF · ";
+    LBC.runtime.setPanelTemplate({
+      template: "3_rows_of_labels",
+      row1_label: "AFTERDARK BROTHERHOOD",
+      row1_value: afterHours ? afterHours.name + " · !game" : panel.game && panel.game.active ? "GAME LIVE" : "BROTHERHOOD OPEN",
+      row2_label: cleanTitle(goal.title).toUpperCase().slice(0, 18),
+      row2_value: status + progress.shown + "/" + goal.target + " · " + progress.percent + "%",
+      row3_label: "HALL OF FAME",
+      row3_value: (panel.leader || "No champion yet") + " · " + (Number(panel.rounds) || 0) + " rounds"
+    });
+    return true;
+  };
 }());
 
 /*
@@ -1291,7 +1308,7 @@ var LBC = (function () {
     if (typeof fn !== "function") return;
 
     try {
-      fn.apply(null, args || []);
+      return fn.apply(null, args || []);
     } catch (err) {
       LBC.notice(
         "The brotherhood had a small technical issue while processing " +
@@ -1312,8 +1329,12 @@ var LBC = (function () {
 
   function readActiveGame() {
     try {
-      var raw = LBC.runtime.kvGet(activeGameKey, "")
-      return raw ? JSON.parse(raw) : null;
+      var round = LBC.afterHours && LBC.afterHours.status();
+      if (round) return round;
+      var raw = LBC.runtime.kvGet(activeGameKey, "");
+      var claim = raw ? JSON.parse(raw) : null;
+      // Older After Hours versions wrote a second key for the same round.
+      return claim && LBC.afterHours && LBC.afterHours.hasGame(claim.id) ? null : claim;
     } catch (err) {
       return null;
     }
@@ -1321,18 +1342,15 @@ var LBC = (function () {
 
   function saveActiveGame(game) {
     try {
-      if (!game) {
-        LBC.runtime.kvSet(activeGameKey, "");
-        return;
-      }
-
-      LBC.runtime.kvSet(activeGameKey, JSON.stringify(game));
+      return LBC.runtime.kvSet(activeGameKey, game ? JSON.stringify(game) : "") !== false;
     } catch (err) {
       LBC.notice("The game controller couldn't save its current state.");
+      return false;
     }
   }
 
   function claimGame(gameId, displayName) {
+    if (LBC.afterHours && LBC.afterHours.hasGame(gameId)) return false;
     var current = readActiveGame();
 
     if (current && current.active && current.id !== gameId) {
@@ -1343,14 +1361,12 @@ var LBC = (function () {
       return false;
     }
 
-    saveActiveGame({
+    return saveActiveGame({
       id: String(gameId),
       name: String(displayName || gameId),
       active: true,
       startedAt: Math.floor(Date.now() / 1000)
     });
-
-    return true;
   }
 
   function releaseGame(gameId) {
@@ -1358,9 +1374,9 @@ var LBC = (function () {
 
     if (!current || !current.active) return false;
     if (gameId && current.id !== String(gameId)) return false;
+    if (LBC.afterHours && LBC.afterHours.hasGame(current.id)) return false;
 
-    saveActiveGame(null);
-    return true;
+    return saveActiveGame(null);
   }
 
   function dispatchChat(body, username, isOwner) {
@@ -1368,7 +1384,9 @@ var LBC = (function () {
 
     var args = [body, username, isOwner];
 
-    // Original Guess the Number engine.
+    // Commands that operate on the current room round go through one gate.
+    if (LBC.afterHours && safeCall(LBC.afterHours.handleRoomGameCommand, args, "After Hours")) return;
+
     safeCall(originals.coreChat, args, "Guess the Number");
 
     // Existing room systems.
@@ -1395,6 +1413,7 @@ var LBC = (function () {
     safeCall(originals.higherCallback, [label], "Higher or Lower");
     safeCall(originals.triviaCallback, [label], "Couple Trivia");
 
+    if (LBC.afterHours) safeCall(LBC.afterHours.onCallback, [label], "After Hours");
     runModules("onCallback", [label]);
   }
 
@@ -1405,6 +1424,7 @@ var LBC = (function () {
     safeCall(originals.resumeHigherLower, [], "Higher or Lower Recovery");
     safeCall(originals.resumeTrivia, [], "Couple Trivia Recovery");
 
+    if (LBC.afterHours) safeCall(LBC.afterHours.onAppStart, [], "After Hours Recovery");
     runModules("onAppStart", []);
   }
 
@@ -1557,8 +1577,6 @@ var LBC = (function () {
     }
   };
 
-  LBC.notice("🖤 AFTERDARK BROTHERHOOD — Game Library online.");
-
 }());
 
 /*
@@ -1617,11 +1635,11 @@ var LBC = (function () {
 
   function readState() {
     try {
-      var raw = LBC.runtime.kvGet(STATE_KEY, "")
+      var raw = LBC.runtime.kvGet(STATE_KEY, "");
       var parsed = raw ? JSON.parse(raw) : null;
 
-      if (!parsed || typeof parsed !== "object") return null;
-      if (parsed.active !== true) return null;
+      if (!parsed || parsed.active !== true || !Number.isFinite(parsed.endsAt)) return null;
+      if (!Object.prototype.hasOwnProperty.call(games, parsed.id)) return null;
 
       return parsed;
     } catch (err) {
@@ -1630,12 +1648,18 @@ var LBC = (function () {
   }
 
   function saveState() {
-    LBC.runtime.kvSet(STATE_KEY, JSON.stringify(state))
+    return LBC.runtime.kvSet(STATE_KEY, JSON.stringify(state)) !== false;
   }
 
-  function clearState() {
-    state = null;
-    LBC.runtime.kvSet(STATE_KEY, "")
+  function tellWriteFailure(username) {
+    LBC.notice("Could not save the round. Please try again.", { toUsername: cleanName(username) });
+  }
+
+  function awardParticipation(username) {
+    if (!LBC.rewards) return;
+    var roundId = state.roundId || state.startedAt;
+    LBC.rewards.award(username, 1, state.id + " participation",
+      "play:afterhours:" + roundId + ":" + state.id + ":" + cleanName(username).toLowerCase());
   }
 
   function randomItem(list) {
@@ -1681,24 +1705,18 @@ var LBC = (function () {
     return false;
   }
 
-  function isOwnerCommand(body, command) {
-    return body.toLowerCase() === command;
-  }
-
   function finish(reason, winner) {
-    if (!state || !state.active) return;
+    if (!state || !state.active) return false;
+    if (LBC.runtime.kvSet(STATE_KEY, "") === false) return false;
 
     var finished = state;
-    state.active = false;
-    saveState();
-
-    if (finished.callbackLabel) {
-      // Old callbacks become harmless because state is no longer active.
-      finished.callbackLabel = "";
+    if (finished.callbackLabel) LBC.runtime.cancelCallback(finished.callbackLabel);
+    if (winner && LBC.rewards) {
+      awardParticipation(winner);
+      LBC.rewards.award(winner, 5, finished.name + " win",
+        "win:afterhours:" + (finished.roundId || finished.startedAt) + ":" + cleanName(winner).toLowerCase());
     }
-
-    LBC.gameLibrary.release(finished.id);
-    if (winner && LBC.rewards) LBC.rewards.award(winner, 5, finished.name + " win", "win:afterhours:" + finished.startedAt + ":" + String(winner).toLowerCase());
+    state = null;
 
     if (finished.id === "would-you-rather") {
       var a = Object.keys(finished.votes || {}).filter(function (name) {
@@ -1736,20 +1754,24 @@ var LBC = (function () {
       );
     }
 
-    clearState();
     LBC.runtime.reloadPanel();
+    return true;
   }
 
-  function schedule(seconds) {
-    var label = CALLBACK_PREFIX +
-      Date.now() + "_" +
-      Math.floor(Math.random() * 1000000);
+  function makeCallbackLabel() {
+    return CALLBACK_PREFIX + Date.now() + "_" + Math.floor(Math.random() * 1000000);
+  }
 
+  function remainingSeconds() {
+    return state.endsAt - Math.floor(Date.now() / 1000);
+  }
+
+  function schedule(seconds, label) {
+    if (LBC.runtime.createCallback(label, seconds) === false) return false;
     state.callbackLabel = label;
-    state.endsAt = Math.floor(Date.now() / 1000) + seconds;
-
-    saveState();
-    LBC.runtime.createCallback(label, seconds)
+    if (saveState()) return true;
+    LBC.runtime.cancelCallback(label);
+    return false;
   }
 
   function startGame(id, name, data, seconds) {
@@ -1762,7 +1784,7 @@ var LBC = (function () {
       return false;
     }
 
-    if (legacyGameIsActive()) {
+    if (legacyGameIsActive() || LBC.gameLibrary.isBusy()) {
       LBC.notice(
         "Another brotherhood game is already running. Finish it before starting " +
         name + "."
@@ -1770,48 +1792,36 @@ var LBC = (function () {
       return false;
     }
 
-    if (!LBC.gameLibrary.claim(id, name)) return false;
-
+    var duration = seconds || ROUND_SECONDS;
+    var roundId = makeCallbackLabel();
     state = {
       id: id,
       name: name,
       active: true,
       callbackLabel: "",
-      endsAt: 0,
-      startedAt: Math.floor(Date.now() / 1000)
+      endsAt: Math.floor(Date.now() / 1000) + duration,
+      startedAt: Math.floor(Date.now() / 1000),
+      roundId: roundId
     };
 
     Object.keys(data || {}).forEach(function (key) {
       state[key] = data[key];
     });
 
-    schedule(seconds || ROUND_SECONDS);
-    LBC.runtime.reloadPanel();
-    return true;
-  }
-
-  function stopIfLegacyGameStarts(body, isOwner) {
-    if (!isOwner || !state || !state.active) return false;
-
-    var command = String(body || "").trim().toLowerCase();
-
-    var legacyStarts = [
-      "/ab start",
-      "/ab higher start",
-      "/ab trivia start"
-    ];
-
-    if (legacyStarts.indexOf(command) !== -1) {
-      finish("interrupted");
-      return true;
-    }
-
+    if (schedule(duration, roundId)) return true;
+    state = null;
+    LBC.notice("Could not start the round. Please try again.");
     return false;
   }
 
   function startNotice(text) {
     LBC.notice(text);
-    LBC.runtime.reloadPanel()
+    LBC.runtime.reloadPanel();
+  }
+
+  function stopGame(id, username, inactiveMessage) {
+    if (!state || state.id !== id) LBC.notice(inactiveMessage, { toUsername: cleanName(username) });
+    else if (!finish("manual")) tellWriteFailure(username);
   }
 
   /*
@@ -1875,8 +1885,7 @@ var LBC = (function () {
     }
 
     if (isOwner && lower === "/ab codebreaker stop") {
-      if (state && state.id === "codebreaker") finish("manual");
-      else LBC.notice("Codebreaker isn't running.");
+      stopGame("codebreaker", username, "Codebreaker isn't running.");
       return true;
     }
 
@@ -1917,15 +1926,18 @@ var LBC = (function () {
       return true;
     }
 
-    attempts++;
-    state.attempts[player] = attempts;
-    saveState();
-
     if (guess === state.secret) {
-      finish("winner", username);
+      if (!finish("winner", username)) tellWriteFailure(username);
       return true;
     }
 
+    attempts++;
+    state.attempts[player] = attempts;
+    if (!saveState()) {
+      tellWriteFailure(username);
+      return true;
+    }
+    awardParticipation(username);
     LBC.notice(
       "Attempt " + attempts + "/6 — " +
       codeFeedback(state.secret, guess),
@@ -1975,19 +1987,11 @@ var LBC = (function () {
         );
       }
 
-      if (state && state.id === "word-scramble") {
-        LBC.notice(
-          "🔤 " + state.scrambled +
-          "\nHint: " + state.hint +
-          "\nFirst correct answer wins. Send !word <answer>."
-        );
-      }
       return true;
     }
 
     if (isOwner && lower === "/ab scramble stop") {
-      if (state && state.id === "word-scramble") finish("manual");
-      else LBC.notice("Word Scramble isn't running.");
+      stopGame("word-scramble", username, "Word Scramble isn't running.");
       return true;
     }
 
@@ -2010,13 +2014,7 @@ var LBC = (function () {
       return true;
     }
 
-    if (normalize(match[1]) === normalize(state.answer)) {
-      finish("winner", username);
-    } else {
-      LBC.notice("Not quite. Keep trying.", {
-        toUsername: cleanName(username)
-      });
-    }
+    respondToAnswer(username, normalize(match[1]), "Not quite. Keep trying.");
 
     return true;
   }
@@ -2063,8 +2061,7 @@ var LBC = (function () {
     }
 
     if (isOwner && lower === "/ab wyr stop") {
-      if (state && state.id === "would-you-rather") finish("manual");
-      else LBC.notice("Would You Rather isn't running.");
+      stopGame("would-you-rather", username, "Would You Rather isn't running.");
       return true;
     }
 
@@ -2088,7 +2085,7 @@ var LBC = (function () {
 
     var player = cleanName(username).toLowerCase();
 
-    if (state.votes[player]) {
+    if (Object.prototype.hasOwnProperty.call(state.votes, player)) {
       LBC.notice("Your vote is already locked in.", {
         toUsername: cleanName(username)
       });
@@ -2096,7 +2093,11 @@ var LBC = (function () {
     }
 
     state.votes[player] = lower === "!a" ? "a" : "b";
-    saveState();
+    if (!saveState()) {
+      tellWriteFailure(username);
+      return true;
+    }
+    awardParticipation(username);
 
     LBC.notice("Your vote is locked in. 😈", {
       toUsername: cleanName(username)
@@ -2174,8 +2175,7 @@ var LBC = (function () {
     }
 
     if (isOwner && lower === "/ab position stop") {
-      if (state && state.id === "position-impossible") finish("manual");
-      else LBC.notice("Position Impossible isn't running.");
+      stopGame("position-impossible", username, "Position Impossible isn't running.");
       return true;
     }
 
@@ -2197,16 +2197,7 @@ var LBC = (function () {
       return true;
     }
 
-    var submitted = normalize(match[1]);
-    var accepted = [state.answer].concat(state.aliases || []);
-    var correct = accepted.some(function (answer) {
-      return submitted === normalize(answer);
-    });
-
-    if (correct) finish("winner", username);
-    else LBC.notice("Not that one. Try again.", {
-      toUsername: cleanName(username)
-    });
+    respondToAnswer(username, normalize(match[1]), "Not that one. Try again.");
 
     return true;
   }
@@ -2252,8 +2243,7 @@ var LBC = (function () {
     }
 
     if (isOwner && lower === "/ab charades stop") {
-      if (state && state.id === "dirty-charades") finish("manual");
-      else LBC.notice("Dirty Charades isn't running.");
+      stopGame("dirty-charades", username, "Dirty Charades isn't running.");
       return true;
     }
 
@@ -2275,16 +2265,7 @@ var LBC = (function () {
       return true;
     }
 
-    var submitted = normalize(match[1]);
-    var accepted = [state.answer].concat(state.aliases || []);
-    var correct = accepted.some(function (answer) {
-      return submitted === normalize(answer);
-    });
-
-    if (correct) finish("winner", username);
-    else LBC.notice("Not quite. Decode those emojis again.", {
-      toUsername: cleanName(username)
-    });
+    respondToAnswer(username, normalize(match[1]), "Not quite. Decode those emojis again.");
 
     return true;
   }
@@ -2293,133 +2274,123 @@ var LBC = (function () {
    * CENTRAL ROUTING
    */
 
-  function onChatMessage(body, username, isOwner, gameId) {
-    body = String(body || "").trim();
+  function respondToAnswer(username, submitted, incorrectMessage) {
+    var correct = [state.answer].concat(state.aliases || []).some(function (answer) {
+      return submitted && submitted === normalize(answer);
+    });
 
-    if (stopIfLegacyGameStarts(body, isOwner)) return;
-    if (!isOwner && state && state.active && state.id === gameId && LBC.rewards) {
-      var validEntry = (gameId === "codebreaker" && /^!code\s+[0-9]{4}$/i.test(body)) ||
-        (gameId === "word-scramble" && /^!word\s+\S[\s\S]*$/i.test(body)) ||
-        (gameId === "would-you-rather" && /^!(a|b)$/i.test(body)) ||
-        (gameId === "position-impossible" && /^!position\s+\S[\s\S]*$/i.test(body)) ||
-        (gameId === "dirty-charades" && /^!charade\s+\S[\s\S]*$/i.test(body));
-      if (validEntry) LBC.rewards.award(username, 1, gameId + " participation", "play:afterhours:" + state.startedAt + ":" + gameId + ":" + String(username).toLowerCase());
+    if (correct) {
+      if (!finish("winner", username)) tellWriteFailure(username);
+      return;
     }
-
-    if (gameId === "codebreaker") {
-      handleCodebreaker(body, username, isOwner);
-    } else if (gameId === "word-scramble") {
-      handleWordScramble(body, username, isOwner);
-    } else if (gameId === "would-you-rather") {
-      handleWouldYouRather(body, username, isOwner);
-    } else if (gameId === "position-impossible") {
-      handlePosition(body, username, isOwner);
-    } else if (gameId === "dirty-charades") {
-      handleCharades(body, username, isOwner);
-    }
+    if (submitted) awardParticipation(username);
+    LBC.notice(incorrectMessage, { toUsername: cleanName(username) });
   }
 
   function onCallback(label) {
-    if (!state || !state.active) return;
-    if (String(label || "") !== state.callbackLabel) return;
-
-    finish("timeout");
+    if (String(label || "").indexOf(CALLBACK_PREFIX) !== 0) return;
+    state = readState();
+    if (!state || label !== state.callbackLabel) return;
+    if (remainingSeconds() <= 0 && !finish("timeout")) {
+      // A transient write failure can be retried by the timer or the next game command.
+      LBC.runtime.createCallback(label, 5);
+    }
   }
-
-  var appStartRecovered = false;
 
   function onAppStart() {
-    if (appStartRecovered) return;
-    appStartRecovered = true;
-
     state = readState();
-    if (!state || !state.active) return;
+    if (!state) return;
 
-    var remaining = state.endsAt -
-      Math.floor(Date.now() / 1000);
-
+    var remaining = remainingSeconds();
     if (remaining <= 0) {
-      finish("timeout");
+      if (!finish("timeout") && state.callbackLabel) {
+        LBC.runtime.createCallback(state.callbackLabel, 5);
+      }
       return;
     }
 
-    if (!LBC.gameLibrary.claim(state.id, state.name)) {
-      finish("interrupted");
-      return;
+    if (schedule(remaining, makeCallbackLabel())) {
+      LBC.notice("🖤 " + state.name + " resumed after the brotherhood restart.");
+    } else if (state.callbackLabel) {
+      // Restore the existing persisted callback label if a replacement could not be saved.
+      var persisted = readState();
+      if (persisted && persisted.callbackLabel) {
+        LBC.runtime.createCallback(persisted.callbackLabel, remaining);
+      }
     }
-
-    schedule(remaining);
-
-    LBC.notice(
-      "🖤 " + state.name + " resumed after the brotherhood restart."
-    );
   }
 
-  /*
-   * Register each game with the shared controller.
-   * New games can be added using this same pattern.
-   */
+  var games = {
+    "codebreaker": { name: "Codebreaker", host: "codebreaker", entry: "!code", help: "!codehelp", howToPlay: "!code <4 unique digits>", chat: handleCodebreaker },
+    "word-scramble": { name: "Word Scramble", host: "scramble", entry: "!word", help: "!wordhelp", howToPlay: "!word <answer>", chat: handleWordScramble },
+    "would-you-rather": { name: "Dirty Would You Rather", host: "wyr", entry: "!a", alternate: "!b", help: "!wyrhelp", howToPlay: "!a or !b", chat: handleWouldYouRather },
+    "position-impossible": { name: "Position Impossible", host: "position", entry: "!position", help: "!positionhelp", howToPlay: "!position <answer>", chat: handlePosition },
+    "dirty-charades": { name: "Dirty Charades", host: "charades", entry: "!charade", help: "!charadeshelp", howToPlay: "!charade <answer>", chat: handleCharades }
+  };
 
-  LBC.gameLibrary.register("codebreaker", {
-    onChatMessage: function (body, username, isOwner) {
-      onChatMessage(body, username, isOwner, "codebreaker");
-    },
-    onCallback: onCallback,
-    onAppStart: onAppStart
-  });
+  function currentGame() {
+    var round = readState();
+    if (!round) return null;
+    var game = games[round.id];
+    return { id: round.id, name: game.name, active: true, endsAt: round.endsAt, howToPlay: game.howToPlay };
+  }
 
-  LBC.gameLibrary.register("word-scramble", {
-    onChatMessage: function (body, username, isOwner) {
-      onChatMessage(body, username, isOwner, "word-scramble");
-    },
-    onCallback: onCallback,
-    onAppStart: onAppStart
-  });
+  function handleRoomGameCommand(raw, username, isOwner) {
+    var body = String(raw || "").trim().toLowerCase();
+    var beginsLegacyGame = isOwner && ["/ab start", "/ab higher start", "/ab trivia start"].indexOf(body) !== -1;
+    if (body !== "!game" && !beginsLegacyGame) return false;
 
-  LBC.gameLibrary.register("would-you-rather", {
-    onChatMessage: function (body, username, isOwner) {
-      onChatMessage(body, username, isOwner, "would-you-rather");
-    },
-    onCallback: onCallback,
-    onAppStart: onAppStart
-  });
+    state = readState();
+    if (!state) return false;
+    if (remainingSeconds() <= 0) {
+      if (finish("timeout")) return false;
+      tellWriteFailure(username);
+      return true;
+    }
 
-  LBC.gameLibrary.register("position-impossible", {
-    onChatMessage: function (body, username, isOwner) {
-      onChatMessage(body, username, isOwner, "position-impossible");
-    },
-    onCallback: onCallback,
-    onAppStart: onAppStart
-  });
+    var game = games[state.id];
+    if (beginsLegacyGame) {
+      LBC.notice(state.name + " is already running. Stop that round before starting another.",
+        { toUsername: cleanName(username) });
+    } else if (game) {
+      var lines = [game.name + " · " + remainingSeconds() + "s left · " + game.howToPlay];
+      if (state.scrambled) lines.push(state.scrambled + " · Hint: " + state.hint);
+      if (state.clue) lines.push(state.clue);
+      if (state.optionA && state.optionB) lines.push("A: " + state.optionA, "B: " + state.optionB);
+      LBC.notice(lines.join("\n"), { toUsername: cleanName(username) });
+    }
+    return true;
+  }
 
-  LBC.gameLibrary.register("dirty-charades", {
-    onChatMessage: function (body, username, isOwner) {
-      onChatMessage(body, username, isOwner, "dirty-charades");
-    },
-    onCallback: onCallback,
-    onAppStart: onAppStart
+  Object.keys(games).forEach(function (id) {
+    var game = games[id];
+    LBC.gameLibrary.register(id, {
+      onChatMessage: function (raw, username, isOwner) {
+        var body = String(raw || "").trim();
+        var tokens = body.toLowerCase().split(/\s+/, 3);
+        var command = tokens[0];
+        var hostCommand = isOwner && command === "/ab" && tokens[1] === game.host;
+        if (!hostCommand && command !== game.entry && command !== game.help && command !== game.alternate) return;
+
+        state = readState();
+        if (state && remainingSeconds() <= 0 && !finish("timeout")) {
+          tellWriteFailure(username);
+          return;
+        }
+        game.chat(body, username, isOwner);
+      }
+    });
   });
 
   LBC.afterHours = {
-    version: "1.0",
-
+    version: "1.1",
     games: function () {
-      return [
-        "Codebreaker",
-        "Word Scramble",
-        "Dirty Would You Rather",
-        "Position Impossible",
-        "Dirty Charades"
-      ];
+      return Object.keys(games).map(function (id) { return games[id].name; });
     },
-
-    status: function () {
-      return readState();
-    }
+    hasGame: function (id) { return Object.prototype.hasOwnProperty.call(games, id); },
+    status: currentGame,
+    onAppStart: onAppStart,
+    onCallback: onCallback,
+    handleRoomGameCommand: handleRoomGameCommand
   };
-
-  LBC.notice(
-    "🖤 AFTER HOURS GAME PACK loaded. Five games registered with the Game Library."
-  );
-
 }());

@@ -27,15 +27,20 @@ var status = panel.gameStatus ||
 var leader = panel.leader || "No champion yet";
 var rounds = Number(panel.rounds) || 0;
 
-$room.setPanelTemplate({
-  template: "3_rows_of_labels",
-  row1_label: "AFTERDARK BROTHERHOOD",
-  row1_value: gameActive ? "GUESS THE NUMBER — LIVE" : "BROTHERHOOD OPEN",
-  row2_label: gameActive ? "GAME STATUS" : "STATUS",
-  row2_value: status,
-  row3_label: "CLUB RECORD",
-  row3_value: leader + " · " + rounds + (rounds === 1 ? " round" : " rounds")
-});
+var afterHours = LBC.afterHours && LBC.afterHours.status();
+var afterHoursLive = afterHours && afterHours.endsAt > Math.floor(Date.now() / 1000);
+if (afterHoursLive) {
+  status = afterHours.howToPlay;
+}
 
-// M2.2 modular extension: override row two only when a room goal exists.
-LBC.updateGoalPanel();
+if (!LBC.updateGoalPanel(afterHoursLive ? afterHours : null, panel)) {
+  $room.setPanelTemplate({
+    template: "3_rows_of_labels",
+    row1_label: "AFTERDARK BROTHERHOOD",
+    row1_value: afterHoursLive ? afterHours.name : gameActive ? "GUESS THE NUMBER — LIVE" : "BROTHERHOOD OPEN",
+    row2_label: afterHoursLive ? "HOW TO PLAY" : gameActive ? "GAME STATUS" : "STATUS",
+    row2_value: status,
+    row3_label: "CLUB RECORD",
+    row3_value: leader + " · " + rounds + (rounds === 1 ? " round" : " rounds")
+  });
+}
