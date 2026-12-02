@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121110">
+  <title>Afterhours — Room Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <a class="wordmark" href="/" aria-label="Afterhours home"><span class="mark" aria-hidden="true">A</span> AFTER<span>HOURS</span></a>
+      <nav aria-label="Room navigation">
+        <a href="#floor">Game floor</a>
+        <a href="#passport">Passport</a>
+      </nav>
+      <span class="preview"><i></i> ROOM SIMULATION</span>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="room-bar">
+      <div><span class="room-name">AFTERDARK BROTHERHOOD</span><span class="room-meta"> / PRIVATE PREVIEW</span></div>
+      <button id="sample" class="secondary">Run sample night <span aria-hidden="true">↗</span></button>
+    </div>
+    <div class="layout">
+      <div class="left">
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-content">
+            <span class="status" id="status"><i></i> ROOM OPEN</span>
+            <h1 id="hero-title">AFTER<span>HOURS</span></h1>
+            <p id="hero-copy">Your late-night game room. Play a round, add to the Vault, and see what the room unlocks.</p>
+            <div class="hero-actions">
+              <button class="primary" id="start">Start Codebreaker <span aria-hidden="true">↗</span></button>
+              <button class="secondary" id="end" hidden>End round</button>
+              <button class="secondary" id="how" hidden>Ask !game</button>
+            </div>
+            <small id="clock" class="clock" hidden></small>
+          </div>
+        </section>
+
+        <section id="floor" aria-labelledby="floor-heading">
+          <div class="section-heading"><h2 id="floor-heading">Game floor</h2><span>8 GAMES · FREE TO PLAY</span></div>
+          <div id="games" class="games"></div>
+        </section>
+
+        <section aria-labelledby="controls-heading" class="control-section">
+          <div class="section-heading"><h2 id="controls-heading">Test controls</h2></div>
+          <div class="card controls">
+            <div>
+              <button id="restart" class="secondary">Restart app</button>
+              <button id="advance" class="secondary">Skip 2 minutes</button>
+              <button id="tip" class="secondary">Simulate 10-token tip</button>
+              <button id="grant" class="secondary">Grant 10 demo points</button>
+            </div>
+            <p>Restart keeps saved room data and rebuilds the timers. Simulated tips never move real tokens.</p>
+            <details>
+              <summary>Native panel output</summary>
+              <dl id="panel"></dl>
+            </details>
+          </div>
+        </section>
+      </div>
+      <aside aria-label="Room activity">
+        <section class="card vault" aria-labelledby="vault-heading">
+          <div class="card-top">
+            <span class="tile-icon" aria-hidden="true">✥</span>
+            <div><h2 id="vault-heading">The House Vault</h2><p>Play together to turn the lock.</p></div>
+            <span class="tiny-tag" id="vault-state">LOCKED</span>
+          </div>
+          <div id="vault-meter" class="meter" aria-label="Vault progress"></div>
+          <div class="vault-footer"><span id="vault-count"></span><button class="text-button" id="vault-open" disabled>Open co-op ↗</button></div>
+        </section>
+
+        <section class="card chat" aria-labelledby="chat-heading">
+          <div class="chat-heading">
+            <div><h2 id="chat-heading">Room chat</h2><span id="role-description">Public and private notices for this viewer</span></div>
+            <label>PLAY AS<select id="role">
+              <option value="moth">moth</option><option value="rook">rook</option><option value="static">static</option>
+              <option value="host">Host A</option><option value="cohost">Host B</option>
+            </select></label>
+          </div>
+          <ol id="log" tabindex="0" aria-label="Room chat history"></ol>
+          <div class="chat-bottom">
+            <div id="quick" class="quick"></div>
+            <form id="chat-form">
+              <label class="sr" for="message">Chat message</label>
+              <input id="message" maxlength="400" required placeholder="Type a message or command…" autocomplete="off">
+              <button type="submit" class="send" aria-label="Send message">↑</button>
+            </form>
+          </div>
+        </section>
+
+        <section id="passport" class="card passport" aria-labelledby="passport-heading">
+          <div class="card-top">
+            <span class="tile-icon" aria-hidden="true">▤</span>
+            <div><h2 id="passport-heading">Season Passport</h2><p id="passport-player">moth · Level 1</p></div>
+            <span class="tiny-tag" id="points">0 PTS</span>
+          </div>
+          <div class="passport-stats"><span id="xp">0 XP</span><span id="stamp-count">0 stamps</span></div>
+          <ul id="stamps"></ul>
+        </section>
+
+        <section class="card relay" aria-labelledby="relay-heading">
+          <div class="card-top">
+            <span class="tile-icon" aria-hidden="true">⇆</span>
+            <div><h2 id="relay-heading">Duo Relay</h2><p id="relay-copy">Two hosts. Two clues. One room.</p></div>
+          </div>
+          <button class="secondary" id="relay-start">Start relay ↗</button>
+          <button class="primary" id="reveal" hidden>Reveal clue</button>
+        </section>
+      </aside>
+    </div>
+    <footer>Local room simulation · Vault, XP, Passport, and Duo Relay are playable prototypes. Chaturbate Testbed verification is pending.</footer>
+  </main>
+</body>
+</html>

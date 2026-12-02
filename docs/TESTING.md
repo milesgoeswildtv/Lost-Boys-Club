@@ -3,18 +3,24 @@
 ## Local simulation
 
 ```sh
-node --test tests/simulator.test.cjs
+node --test tests/simulator.test.cjs tests/preview.test.mjs
 ```
 
 The simulator runs the authored Shared Code and the original event tabs in a fresh JavaScript context per event. Room KV and the fake scheduler survive events. A simulated restart clears timers and runs App Start again. No broadcaster or real viewer data is used.
 
-The full suite passes 41 scenarios on Node v24.22.3. All ten new Guess the Number cases failed on the prior checkpoint, commit `4b75695`. All eight deployable scripts passed `node --check`.
+The full suite passes 45 scenarios on Node v24.22.3. All ten Guess the Number regression cases failed on the earlier checkpoint, commit `4b75695`. All eight deployable scripts passed `node --check`.
 
 Coverage includes all five games, interleaved submissions, repeated votes and timeout callbacks, late answers, host authorization, legacy overlap, a pre-upgrade round, a failing registered module, restart before and after timeout, scheduling and KV failure, joins, equal anonymous tips, and native panel output with and without a room goal. Winner-credit tests cover rejected profile writes across restart, failed cleanup after successful credit, failed profile reads, and a failed round read during a start command.
 
 Redemption tests cover a failed request write, restart during debit, replay during cleanup, interrupted refunds, queue read errors, old sequence migration, full queues, durable approval notices, and ambiguous legacy IDs.
 
 Guess the Number tests cover restart and expiry, replay of an earlier callback, a late winning answer, migration of stored rounds and scores, and recovery from timer, submission, scoreboard, reward, and cleanup failures.
+
+## Playable preview
+
+The preview harness starts and stops all eight games through their actual chat scripts. Automated tests cover private notices, restart recovery, the sample vote, the Vault's two-viewer requirement, saved Passport progress, and the Duo Relay host handoff. Headless Chromium checks exercise the interactive preview on desktop and at mobile viewport widths, including reward redemption and refund.
+
+The House Vault, XP, badges, the Season Passport, and Duo Relay run in the preview harness. They have no native handlers yet. Real Chaturbate event delivery, panel layout and permissions, and simultaneous KV access remain Testbed checks.
 
 ## Chaturbate V2 Testbed
 

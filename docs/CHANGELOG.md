@@ -1,5 +1,10 @@
 # Changelog
 
+## Playable roadmap preview
+
+- Added a browser room that runs the native scripts against simulated Chaturbate events with role switching, chat, tips, rewards, panel output, and restarts.
+- Connected play to a cooperative House Vault, viewer XP and Passport stamps, and a two-host relay inside the preview.
+
 ## Guess the Number recovery
 
 - Assigned each new round its own callback and restored the persisted deadline on restart.

@@ -9,7 +9,7 @@ Afterdark Brotherhood is an interactive Chaturbate App V2 room experience built 
 Clone this repository and use Node.js 22 or newer for local checks. The app scripts are plain JavaScript and the development suite uses built-in Node modules.
 
 ```sh
-node --test tests/simulator.test.cjs
+node --test tests/simulator.test.cjs tests/preview.test.mjs
 ```
 
 The authored JavaScript is the deployable source. Shared Code and the files under `chaturbate/handlers/` map to individual Developer Portal tabs. Check each script before staging it in Testbed.
@@ -19,6 +19,12 @@ for script in chaturbate/shared_code.js chaturbate/handlers/*.js; do
   node --check "$script" || exit 1
 done
 ```
+
+## Playable room preview
+
+Run `node preview/server.mjs` and open port 3000. The preview executes the authored room scripts against simulated Chaturbate events. It also provides room-specific prototypes for the House Vault, Duo Relay, and a Season Passport. Preview progress lives in the current browser.
+
+Start with **Run sample night** to vote as three viewers, restart the simulated app, and unlock the House Vault. Open the co-op challenge and switch viewers to turn two keys. In **Duo Relay**, reveal a clue as Host A, solve it as a viewer, then switch to Host B to reveal the next clue. **Test controls** includes a clock skip, a simulated tip, and a points grant for trying a redemption. Select Host A for reward review.
 
 ## Testbed deployment
 
