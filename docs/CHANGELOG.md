@@ -1,5 +1,11 @@
 # Changelog
 
+## Recoverable AFTERHOURS winner credit
+
+- Persisted the winner before crediting points so failed reads, writes, and restarts can be retried without accepting a different winner.
+- Added a win receipt to the viewer profile so cleanup retries preserve the original credit even after newer awards roll off the recent ID list.
+- Distinguished a missing round or profile from a failed read on the settlement path. The Cloud shell now runs the Node suite directly.
+
 ## AFTERHOURS takeover checkpoint
 
 - Loaded game state per relevant event and used the existing round snapshot as the authoritative state.

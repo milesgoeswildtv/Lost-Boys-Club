@@ -13,6 +13,7 @@ const handlers = Object.fromEntries([
 
 const ROUND_KEY = "lbc_afterhours_game_state";
 const CLAIM_KEY = "lbc_game_library_active";
+const ALICE_POINTS = "lbc_ab_rewards_user_alice";
 
 function room(initial = [], testModule = "") {
   const store = new Map(initial);
@@ -22,6 +23,8 @@ function room(initial = [], testModule = "") {
   let reloads = 0;
   let now = 1700000000000;
   let failKey = null;
+  let failValue = () => true;
+  let failReadKey = null;
   let rejectTimer = false;
   const clock = { now: () => now };
   const random = Object.create(Math);
@@ -32,9 +35,12 @@ function room(initial = [], testModule = "") {
       Date: clock,
       Math: random,
       $kv: {
-        get(key, fallback) { return store.has(key) ? store.get(key) : fallback; },
+        get(key, fallback) {
+          if (key === failReadKey) throw new Error("KV read failed");
+          return store.has(key) ? store.get(key) : fallback;
+        },
         set(key, value) {
-          if (key === failKey) return false;
+          if (key === failKey && failValue(value)) return false;
           store.set(key, value);
           return true;
         }
@@ -83,7 +89,8 @@ function room(initial = [], testModule = "") {
       timers.clear();
       event("app_start");
     },
-    failWrites(key) { failKey = key; },
+    failWrites(key, predicate = () => true) { failKey = key; failValue = predicate; },
+    failReads(key) { failReadKey = key; },
     failTimers(value) { rejectTimer = value; },
     points(username) {
       return Number(event("broadcast_panel_update").rewards.balance(username));
@@ -319,4 +326,77 @@ test("a round written in the original format can finish and credit its winner", 
   assert.equal(sim.points("alice"), 6);
   sim.chat("/ab wyr start");
   assert.equal(sim.round().id, "would-you-rather");
+});
+
+test("winner credit resumes after a rejected profile write and app restart", () => {
+  const sim = room();
+  sim.chat("/ab codebreaker start");
+  const { secret } = sim.round();
+  sim.chat("!code 9876", "alice");
+  sim.failWrites(ALICE_POINTS);
+  sim.chat("!code " + secret, "alice");
+  assert.equal(sim.round().active, false);
+  assert.equal(sim.points("alice"), 1);
+
+  sim.chat("!code " + secret, "bob");
+  sim.chat("/ab scramble start");
+  assert.equal(sim.round().id, "codebreaker");
+  assert.equal(sim.points("bob"), 0);
+  assert.equal(sim.notices.filter(n => /got it first/.test(n.message)).length, 0);
+
+  sim.failWrites(null);
+  sim.restart();
+  assert.equal(sim.round(), null);
+  assert.equal(sim.points("alice"), 6);
+  assert.equal(sim.notices.filter(n => /got it first/.test(n.message)).length, 1);
+});
+
+test("retry after a successful credit and failed cleanup never credits twice", () => {
+  const sim = room();
+  sim.chat("/ab codebreaker start");
+  const { secret, callbackLabel } = sim.round();
+  sim.failWrites(ROUND_KEY, value => value === "");
+  sim.chat("!code " + secret, "alice");
+  assert.equal(sim.points("alice"), 6);
+  assert.equal(sim.round().active, false);
+  assert.equal(sim.timers.has(callbackLabel), true);
+
+  // Exercise the dedicated credit marker beyond the rolling record of recent awards.
+  for (let i = 0; i < 31; i++) {
+    sim.advance(1);
+    sim.chat("/ab points grant alice 1");
+  }
+  sim.failWrites(null);
+  sim.fire(callbackLabel);
+  sim.fire(callbackLabel);
+  assert.equal(sim.round(), null);
+  assert.equal(sim.points("alice"), 37);
+  assert.equal(sim.notices.filter(n => /got it first/.test(n.message)).length, 1);
+});
+
+test("a failed winner-profile read preserves the existing balance for retry", () => {
+  const sim = room();
+  sim.chat("/ab points grant alice 10");
+  sim.chat("/ab codebreaker start");
+  const { secret, callbackLabel } = sim.round();
+  sim.failReads(ALICE_POINTS);
+  sim.chat("!code " + secret, "alice");
+  assert.equal(JSON.parse(sim.store.get(ALICE_POINTS)).balance, 10);
+  assert.equal(sim.round().active, false);
+  sim.failReads(null);
+  sim.advance(15);
+  sim.fire(callbackLabel);
+  assert.equal(sim.round(), null);
+  assert.equal(sim.points("alice"), 16);
+});
+
+test("a failed round read cannot replace an existing round", () => {
+  const sim = room();
+  sim.chat("/ab codebreaker start");
+  sim.failReads(ROUND_KEY);
+  sim.chat("/ab scramble start");
+  sim.chat("/ab start");
+  assert.equal(sim.round().id, "codebreaker");
+  assert.equal(sim.store.has("lbc_v1_game"), false);
+  assert.equal(sim.timers.size, 1);
 });

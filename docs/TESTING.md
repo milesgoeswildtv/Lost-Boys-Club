@@ -8,9 +8,9 @@ node --test tests/simulator.test.cjs
 
 The simulator runs the authored Shared Code and the original event tabs in a fresh JavaScript context per event. Room KV and the fake scheduler survive events. A simulated restart clears timers and runs App Start again. No broadcaster or real viewer data is used.
 
-The takeover checkpoint exercised 17 scenarios in a V8 simulator with an adapter for the Node test APIs because the Cloud shell was unavailable. All passed. Before the fix, the initial 13 scenarios produced 11 failures on baseline `ec4b95f`, including Codebreaker participation and stale game claims. The actual Node CLI run is pending.
+The takeover checkpoint's 17 scenarios now pass under the actual Node CLI. Four new storage cases initially failed on that checkpoint and now pass as well. The full suite passes 21 scenarios on Node v24.22.3. All eight deployable scripts passed `node --check`.
 
-Coverage includes all five games, interleaved submissions, repeated votes and timeout callbacks, late answers, host authorization, legacy overlap, a pre-upgrade round, a failing registered module, restart before and after timeout, scheduling and KV write failure, joins, equal anonymous tips, and native panel output with and without a room goal.
+Coverage includes all five games, interleaved submissions, repeated votes and timeout callbacks, late answers, host authorization, legacy overlap, a pre-upgrade round, a failing registered module, restart before and after timeout, scheduling and KV failure, joins, equal anonymous tips, and native panel output with and without a room goal. Winner-credit tests cover rejected profile writes across restart, failed cleanup after successful credit, failed profile reads, and a failed round read during a start command.
 
 ## Chaturbate V2 Testbed
 
@@ -22,4 +22,4 @@ Coverage includes all five games, interleaved submissions, repeated votes and ti
 - [ ] Verify the native panel on desktop and mobile with and without a configured goal. Confirm chat controls and `!game` work when the panel permission is unavailable.
 - [ ] Inspect editor diagnostics and record real callback timing, storage limits and return behavior observed. Verify the owner can stop a running game after recovery.
 
-Testbed results and live verification are pending. The simulator models sequential events, synthetic payloads, and a controllable scheduler. Its passing cases do not establish platform serialization, read-failure recovery, or cross-key transaction safety.
+Testbed results and live verification are pending. The Cloud browser failed to initialize before it could reach the Developer Portal. The simulator models sequential events, synthetic payloads, and a controllable scheduler. Platform event serialization, callback rescheduling semantics, and parallel KV behavior still need verification.

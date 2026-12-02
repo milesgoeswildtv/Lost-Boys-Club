@@ -326,7 +326,11 @@ var LBC = (function () {
   var runtime = {};
   LBC.setRuntime = function (api) { runtime = api || {}; };
   LBC.runtime = {
-    kvGet: function (key, fallback) { try { return typeof runtime.kvGet === "function" ? runtime.kvGet(key, fallback) : fallback; } catch (err) { return fallback; } },
+    kvRead: function (key, fallback) {
+      var value = runtime.kvGet(key, fallback);
+      return value === undefined || value === null || value === "" ? fallback : value;
+    },
+    kvGet: function (key, fallback) { try { return LBC.runtime.kvRead(key, fallback); } catch (err) { return fallback; } },
     kvSet: function (key, value, ttlSeconds) { try { return typeof runtime.kvSet === "function" ? runtime.kvSet(key, value, ttlSeconds) : false; } catch (err) { return false; } },
     sendNotice: function (message, options) { try { return typeof runtime.sendNotice === "function" ? runtime.sendNotice(String(message), options || {}) : false; } catch (err) { return false; } },
     createCallback: function (label, seconds, repeat) { try { return typeof runtime.createCallback === "function" ? runtime.createCallback(label, seconds, repeat) : false; } catch (err) { return false; } },
@@ -400,15 +404,70 @@ var LBC = (function () {
   function clean(v){return String(v||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,25);}
   function read(k,d){try{var x=LBC.runtime.kvGet(k,"");return x?JSON.parse(x):d;}catch(e){return d;}}
   function write(k,v){return LBC.runtime.kvSet(k,JSON.stringify(v));}
-  function getUser(name){var n=clean(name);if(!n)return null;var p=read(USER+n.toLowerCase(),{});return {username:n,balance:Math.max(0,Number(p.balance)||0),earned:Math.max(0,Number(p.earned)||0),spent:Math.max(0,Number(p.spent)||0),ids:Array.isArray(p.ids)?p.ids.slice(-30):[],history:Array.isArray(p.history)?p.history.slice(0,8):[]};}
+  function getUser(name, requireReadable) {
+    var username = clean(name);
+    if (!username) return null;
+    var key = USER + username.toLowerCase();
+    var saved = requireReadable ? JSON.parse(LBC.runtime.kvRead(key, "{}")) : read(key, {});
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return null;
+    return {
+      username: username,
+      balance: Math.max(0, Number(saved.balance) || 0),
+      earned: Math.max(0, Number(saved.earned) || 0),
+      spent: Math.max(0, Number(saved.spent) || 0),
+      ids: Array.isArray(saved.ids) ? saved.ids.slice(-30) : [],
+      history: Array.isArray(saved.history) ? saved.history.slice(0, 8) : [],
+      lastAfterHoursWin: String(saved.lastAfterHoursWin || "")
+    };
+  }
   function saveUser(p){return p?write(USER+p.username.toLowerCase(),p):false;}
   function catalog(){var a=read(CAT,[]);return Array.isArray(a)?a.slice(0,12):[];}
   function requests(){var a=read(REQ,[]);return Array.isArray(a)?a.slice(-50):[];}
-  function award(name,amount,reason,id){var p=getUser(name),n=Math.floor(Number(amount)||0),key=String(id||"");if(!p||n<1||n>1000||(key&&p.ids.indexOf(key)>=0))return false;p.balance=Math.min(1000000,p.balance+n);p.earned+=n;p.history.unshift({kind:"earned",points:n,reason:String(reason||"Free game activity").slice(0,45),at:Date.now()});p.history=p.history.slice(0,8);if(key){p.ids.push(key);p.ids=p.ids.slice(-30);}return saveUser(p);}
+  function addCredit(profile, points, reason, id) {
+    if (id && profile.ids.indexOf(id) >= 0) return false;
+    profile.balance = Math.min(1000000, profile.balance + points);
+    profile.earned += points;
+    profile.history.unshift({ kind: "earned", points: points, reason: reason.slice(0, 45), at: Date.now() });
+    profile.history = profile.history.slice(0, 8);
+    if (id) {
+      profile.ids.push(id);
+      profile.ids = profile.ids.slice(-30);
+    }
+    return true;
+  }
+
+  function award(name, amount, reason, id) {
+    try {
+      var points = Math.floor(Number(amount) || 0);
+      if (points < 1 || points > 1000) return false;
+      var profile = getUser(name, true);
+      return !!profile && addCredit(profile, points, String(reason || "Free game activity"), String(id || "")) && saveUser(profile);
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function awardAfterHoursWin(name, roundId, gameId, gameName) {
+    try {
+      var profile = getUser(name, true);
+      if (!profile) return false;
+      // One pending AFTERHOURS result at a time. Keep its receipt even if
+      // unrelated awards roll the recent IDs out of the bounded history.
+      var player = profile.username.toLowerCase();
+      var winId = "win:afterhours:" + roundId + ":" + player;
+      if (profile.lastAfterHoursWin === winId) return true;
+      addCredit(profile, 1, gameId + " participation", "play:afterhours:" + roundId + ":" + gameId + ":" + player);
+      addCredit(profile, 5, gameName + " win", winId);
+      profile.lastAfterHoursWin = winId;
+      return saveUser(profile) === true;
+    } catch (err) {
+      return false;
+    }
+  }
   function showCatalog(){var a=catalog();LBC.notice(a.length?"🖤 BROTHERHOOD REWARDS\n"+a.map(function(x){return "#"+x.id+" · "+x.cost+" pts — "+x.name;}).join("\n")+"\nRedeem with !redeem <number>. Points are earned by free game participation.":"Rewards shelf empty. Broadcaster: /ab rewards add 100 Reward name.");}
-  function review(id,approve){var a=requests(),r=null;for(var i=0;i<a.length;i++)if(Number(a[i].id)===id){r=a[i];break;}if(!r||r.status!=="pending"){LBC.notice("Pending reward request not found.");return;}r.status=approve?"approved":"denied";if(!approve){var p=getUser(r.user);if(p){p.balance+=r.cost;p.spent=Math.max(0,p.spent-r.cost);p.history.unshift({kind:"refund",points:r.cost,reason:"Request #"+id+" denied",at:Date.now()});saveUser(p);}}write(REQ,a);LBC.notice(approve?"Approved #"+id+": "+r.user+" — "+r.name+". Broadcaster fulfillment is now due.":"Denied #"+id+"; "+r.cost+" points refunded to "+r.user+".");LBC.notice(approve?"Your reward request #"+id+" was approved: "+r.name+".":"Your reward request #"+id+" was declined; points refunded.",{toUsername:r.user});}
+  function review(id,approve){var a=requests(),r=null;for(var i=0;i<a.length;i++)if(Number(a[i].id)===id){r=a[i];break;}if(!r||r.status!=="pending"){LBC.notice("Pending reward request not found.");return;}r.status=approve?"approved":"denied";if(!approve){var p=getUser(r.user,true);if(p){p.balance+=r.cost;p.spent=Math.max(0,p.spent-r.cost);p.history.unshift({kind:"refund",points:r.cost,reason:"Request #"+id+" denied",at:Date.now()});saveUser(p);}}write(REQ,a);LBC.notice(approve?"Approved #"+id+": "+r.user+" — "+r.name+". Broadcaster fulfillment is now due.":"Denied #"+id+"; "+r.cost+" points refunded to "+r.user+".");LBC.notice(approve?"Your reward request #"+id+" was approved: "+r.name+".":"Your reward request #"+id+" was declined; points refunded.",{toUsername:r.user});}
   function redeem(user,itemId){var name=clean(user),a=catalog(),item=null;for(var i=0;i<a.length;i++)if(Number(a[i].id)===Number(itemId)){item=a[i];break;}if(!item){LBC.notice("That reward is not available.",{toUsername:name});return;}var p=getUser(name),list=requests(),pending=list.filter(function(r){return r.user.toLowerCase()===name.toLowerCase()&&r.status==="pending";});if(pending.length>=3){LBC.notice("You have three pending reward requests already.",{toUsername:name});return;}if(!p||p.balance<item.cost){LBC.notice("You need "+item.cost+" points. Your balance is "+(p?p.balance:0)+".",{toUsername:name});return;}var id=Math.max(1,Number(LBC.runtime.kvGet(NEXT,"1"))||1);LBC.runtime.kvSet(NEXT,String(id+1));p.balance-=item.cost;p.spent+=item.cost;p.history.unshift({kind:"reserved",points:item.cost,reason:"Request #"+id,at:Date.now()});saveUser(p);list.push({id:id,user:name,itemId:item.id,name:item.name,cost:item.cost,status:"pending",at:Date.now()});write(REQ,list.slice(-50));LBC.notice("Reward request #"+id+" submitted: "+item.name+". The broadcaster will review it.",{toUsername:name});LBC.notice(name+" requested reward #"+id+": "+item.name+" ("+item.cost+" points).");}
-  LBC.rewards={version:"1.0",award:award,balance:function(name){var p=getUser(name);return p?p.balance:0;}};
+  LBC.rewards={version:"1.1",award:award,awardAfterHoursWin:awardAfterHoursWin,balance:function(name){var p=getUser(name);return p?p.balance:0;}};
   LBC.handleRewardsCommand=function(raw,user,isOwner){var body=String(raw||"").trim(),low=body.toLowerCase(),m;if(low==="!points"){var p=getUser(user);if(p)LBC.notice(p.username+" · "+p.balance+" BROTHERHOOD POINTS\nEarned: "+p.earned+" · Redeemed: "+p.spent+"\nPoints cannot be purchased or earned by tipping.",{toUsername:p.username});return;}if(low==="!rewards"){showCatalog();return;}if((m=body.match(/^!redeem\s+([1-9][0-9]{0,3})$/i))){redeem(user,Number(m[1]));return;}if(!isOwner||(low.indexOf("/ab rewards")!==0&&low.indexOf("/ab points")!==0))return;
     if((m=body.match(/^\/ab rewards add\s+([1-9][0-9]{0,5})\s+(.{2,60})$/i))){var a=catalog();if(a.length>=12){LBC.notice("Rewards shelf is full (12 items).");return;}var id=a.reduce(function(max,x){return Math.max(max,Number(x.id)||0);},0)+1;var name=String(m[2]).replace(/[\r\n\t]/g," ").replace(/\s+/g," ").trim().slice(0,60);a.push({id:id,cost:Number(m[1]),name:name});write(CAT,a);LBC.notice("Added reward #"+id+": "+name+" · "+m[1]+" points.");return;}
     if((m=low.match(/^\/ab rewards remove\s+([1-9][0-9]{0,3})$/))){var rid=Number(m[1]),old=catalog(),next=old.filter(function(x){return Number(x.id)!==rid;});if(next.length===old.length){LBC.notice("Reward not found.");return;}write(CAT,next);LBC.notice("Reward #"+rid+" removed.");return;}
@@ -1609,6 +1668,8 @@ var LBC = (function () {
   var ROUND_SECONDS = 75;
   var WYR_SECONDS = 45;
   var CALLBACK_PREFIX = "lbc_afterhours_timeout_";
+  var RECOVERY_LABEL = "lbc_afterhours_recovery";
+  var REWARD_RETRY_SECONDS = 15;
 
   var state = null;
 
@@ -1634,17 +1695,26 @@ var LBC = (function () {
   }
 
   function readState() {
+    var raw = LBC.runtime.kvRead(STATE_KEY, "");
+    var round = raw ? JSON.parse(raw) : null;
+
+    if (!round || !Object.prototype.hasOwnProperty.call(games, round.id)) return null;
+    if (round.pendingWinner) return round;
+    return round.active === true && Number.isFinite(round.endsAt) ? round : null;
+  }
+
+  function loadStateForChat(username) {
     try {
-      var raw = LBC.runtime.kvGet(STATE_KEY, "");
-      var parsed = raw ? JSON.parse(raw) : null;
-
-      if (!parsed || parsed.active !== true || !Number.isFinite(parsed.endsAt)) return null;
-      if (!Object.prototype.hasOwnProperty.call(games, parsed.id)) return null;
-
-      return parsed;
+      state = readState();
     } catch (err) {
-      return null;
+      LBC.notice("The game state is temporarily unavailable. Please try again.", { toUsername: cleanName(username) });
+      return false;
     }
+    if (state && state.pendingWinner && !settleWinner()) {
+      LBC.notice("The previous round is finalizing its reward. Please try again shortly.", { toUsername: cleanName(username) });
+      return false;
+    }
+    return true;
   }
 
   function saveState() {
@@ -1707,16 +1777,43 @@ var LBC = (function () {
 
   function finish(reason, winner) {
     if (!state || !state.active) return false;
-    if (LBC.runtime.kvSet(STATE_KEY, "") === false) return false;
+    if (!winner) return finalize(reason);
 
-    var finished = state;
-    if (finished.callbackLabel) LBC.runtime.cancelCallback(finished.callbackLabel);
-    if (winner && LBC.rewards) {
-      awardParticipation(winner);
-      LBC.rewards.award(winner, 5, finished.name + " win",
-        "win:afterhours:" + (finished.roundId || finished.startedAt) + ":" + cleanName(winner).toLowerCase());
+    // Persist the outcome before changing a viewer's balance. A rejected
+    // credit leaves the winner fixed and can be retried across restarts.
+    var result = {
+      id: state.id,
+      name: state.name,
+      answer: state.answer,
+      active: false,
+      pendingWinner: cleanName(winner),
+      roundId: state.roundId || state.startedAt,
+      callbackLabel: state.callbackLabel || RECOVERY_LABEL
+    };
+    if (LBC.runtime.kvSet(STATE_KEY, JSON.stringify(result)) !== true) return false;
+    state = result;
+    if (!settleWinner()) {
+      LBC.notice("Your winning answer is recorded. Your points are pending.", { toUsername: result.pendingWinner });
+      LBC.runtime.reloadPanel();
     }
+    return true;
+  }
+
+  function settleWinner() {
+    var result = state;
+    if (LBC.rewards.awardAfterHoursWin(result.pendingWinner, result.roundId, result.id, result.name) &&
+        finalize("winner", result.pendingWinner)) return true;
+
+    LBC.runtime.cancelCallback(result.callbackLabel);
+    LBC.runtime.createCallback(result.callbackLabel, REWARD_RETRY_SECONDS);
+    return false;
+  }
+
+  function finalize(reason, winner) {
+    if (LBC.runtime.kvSet(STATE_KEY, "") !== true) return false;
+    var finished = state;
     state = null;
+    if (finished.callbackLabel) LBC.runtime.cancelCallback(finished.callbackLabel);
 
     if (finished.id === "would-you-rather") {
       var a = Object.keys(finished.votes || {}).filter(function (name) {
@@ -1775,11 +1872,9 @@ var LBC = (function () {
   }
 
   function startGame(id, name, data, seconds) {
-    var current = readState();
-
-    if (current && current.active) {
+    if (state) {
       LBC.notice(
-        current.name + " is already running. Finish that round first."
+        state.name + " is already running. Finish that round first."
       );
       return false;
     }
@@ -2288,9 +2383,22 @@ var LBC = (function () {
   }
 
   function onCallback(label) {
+    if (label === RECOVERY_LABEL) {
+      onAppStart();
+      return;
+    }
     if (String(label || "").indexOf(CALLBACK_PREFIX) !== 0) return;
-    state = readState();
+    try {
+      state = readState();
+    } catch (err) {
+      LBC.runtime.createCallback(label, REWARD_RETRY_SECONDS);
+      return;
+    }
     if (!state || label !== state.callbackLabel) return;
+    if (state.pendingWinner) {
+      settleWinner();
+      return;
+    }
     if (remainingSeconds() <= 0 && !finish("timeout")) {
       // A transient write failure can be retried by the timer or the next game command.
       LBC.runtime.createCallback(label, 5);
@@ -2298,8 +2406,17 @@ var LBC = (function () {
   }
 
   function onAppStart() {
-    state = readState();
+    try {
+      state = readState();
+    } catch (err) {
+      LBC.runtime.createCallback(RECOVERY_LABEL, REWARD_RETRY_SECONDS);
+      return;
+    }
     if (!state) return;
+    if (state.pendingWinner) {
+      settleWinner();
+      return;
+    }
 
     var remaining = remainingSeconds();
     if (remaining <= 0) {
@@ -2329,8 +2446,13 @@ var LBC = (function () {
   };
 
   function currentGame() {
-    var round = readState();
-    if (!round) return null;
+    var round;
+    try {
+      round = readState();
+    } catch (err) {
+      return null;
+    }
+    if (!round || !round.active) return null;
     var game = games[round.id];
     return { id: round.id, name: game.name, active: true, endsAt: round.endsAt, howToPlay: game.howToPlay };
   }
@@ -2340,7 +2462,7 @@ var LBC = (function () {
     var beginsLegacyGame = isOwner && ["/ab start", "/ab higher start", "/ab trivia start"].indexOf(body) !== -1;
     if (body !== "!game" && !beginsLegacyGame) return false;
 
-    state = readState();
+    if (!loadStateForChat(username)) return true;
     if (!state) return false;
     if (remainingSeconds() <= 0) {
       if (finish("timeout")) return false;
@@ -2372,7 +2494,7 @@ var LBC = (function () {
         var hostCommand = isOwner && command === "/ab" && tokens[1] === game.host;
         if (!hostCommand && command !== game.entry && command !== game.help && command !== game.alternate) return;
 
-        state = readState();
+        if (!loadStateForChat(username)) return;
         if (state && remainingSeconds() <= 0 && !finish("timeout")) {
           tellWriteFailure(username);
           return;
@@ -2383,7 +2505,7 @@ var LBC = (function () {
   });
 
   LBC.afterHours = {
-    version: "1.1",
+    version: "1.2",
     games: function () {
       return Object.keys(games).map(function (id) { return games[id].name; });
     },
