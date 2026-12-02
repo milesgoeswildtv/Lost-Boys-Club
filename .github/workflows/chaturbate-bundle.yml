@@ -5,6 +5,8 @@ on:
     paths:
       - "chaturbate/**"
       - "relay/**"
+      - "preview/**"
+      - "tests/**"
       - "overlay/**"
       - "scripts/verify-chaturbate-bundle.mjs"
       - ".github/workflows/chaturbate-bundle.yml"
@@ -13,9 +15,12 @@ on:
       - main
       - "fix/**"
       - "feature/**"
+      - "codex/**"
     paths:
       - "chaturbate/**"
       - "relay/**"
+      - "preview/**"
+      - "tests/**"
       - "overlay/**"
       - "scripts/verify-chaturbate-bundle.mjs"
       - ".github/workflows/chaturbate-bundle.yml"
@@ -32,6 +37,8 @@ jobs:
           node-version: 22
       - name: Verify Chaturbate upload bundle and overlay contracts
         run: node scripts/verify-chaturbate-bundle.mjs
+      - name: Simulate Chaturbate and the room preview
+        run: node --test tests/simulator.test.cjs tests/preview.test.mjs
       - name: Test Cloudflare relay event normalization
         run: node relay/worker.test.mjs
       - name: Check operator control script syntax

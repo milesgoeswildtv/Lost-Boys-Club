@@ -1,0 +1,7 @@
+# AFTERHOURS roadmap
+
+1. **Recover the current library.** This checkpoint brings all five AFTERHOURS games through their real chat and callback entry points in simulation. Validate the unchanged legacy games and run the platform checklist before live use.
+2. **Protect progression and redemption.** AFTERHOURS winner credit, Guess the Number scoreboard and winner credit, redemption debits, and declined-request refunds resume after simulated interruptions. Verify real KV and callback behavior in Testbed. Higher or Lower and Couple Trivia still need recovery coverage.
+3. **Consolidate routing one game at a time.** Guess the Number and Codebreaker now use the same winner-credit function. Use both to establish a common start, submit, expire, and result contract. Move another legacy game after its commands and persistence pass regression tests. Split source files when the authoring workflow can still generate repeatable Portal scripts.
+4. **Build the first community loop.** The playable preview ties free participation to XP and the House Vault. Test that loop with the broadcaster before porting the approved mechanics to native events and KV.
+5. **Polish for live operation.** The preview includes Duo Relay, a Season Passport, and a badge. Verify operator workload before adapting them to Testbed. Check permissions, native panel readability on mobile, notices, and start/stop behavior there.

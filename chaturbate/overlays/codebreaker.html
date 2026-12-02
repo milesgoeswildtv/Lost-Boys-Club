@@ -1,0 +1,20 @@
+<style>
+  html, body { margin: 0; background: transparent; }
+  #codebreaker-card {
+    position: fixed; right: 4%; bottom: 8%; width: min(380px, 79vw);
+    box-sizing: border-box; padding: 18px 22px; border: 1px solid #f250ac;
+    border-left: 5px solid #c7ff54; border-radius: 10px; background: rgba(17, 12, 21, .94);
+    color: #fff5fb; font: 500 1rem/1.35 system-ui, sans-serif;
+    box-shadow: 0 8px 28px #120616b0;
+  }
+  #codebreaker-card[hidden] { display: none; }
+  .codebreaker-heading { color: #fa85cf; text-transform: uppercase; font-size: .75rem; font-weight: 750; letter-spacing: .16em; }
+  #codebreaker-title { font-weight: 800; font-size: 1.55rem; margin: 4px 0; }
+  #codebreaker-clock { float: right; color: #c7ff54; font-weight: 750; font-variant-numeric: tabular-nums; }
+</style>
+<aside id="codebreaker-card" hidden>
+  <span class="codebreaker-heading">Afterdark Brotherhood</span>
+  <span id="codebreaker-clock"></span>
+  <div id="codebreaker-title">Codebreaker</div>
+  <div id="codebreaker-detail"></div>
+</aside>

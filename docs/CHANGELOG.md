@@ -1,0 +1,32 @@
+# Changelog
+
+## Playable roadmap preview
+
+- Added a browser room that runs the native scripts against simulated Chaturbate events with role switching, chat, tips, rewards, panel output, and restarts.
+- Connected play to a cooperative House Vault, viewer XP and Passport stamps, and a two-host relay inside the preview.
+
+## Guess the Number recovery
+
+- Assigned each new round its own callback and restored the persisted deadline on restart.
+- Recorded results before updating the scoreboard and the winner's points. Retries use receipts to apply each update once.
+- Kept existing commands, scores, and saved rounds compatible.
+
+## Recoverable reward redemption
+
+- Recorded redemption debits and declined-request refunds before applying them. Storage retries use a receipt saved with the viewer balance.
+- Preserved all open requests at queue capacity, retained existing request IDs during migration, and blocked review of ambiguous legacy IDs.
+- Changed approval, debit, and refund confirmations to follow successful writes.
+
+## Recoverable AFTERHOURS winner credit
+
+- Persisted the winner before crediting points so failed reads, writes, and restarts can be retried without accepting a different winner.
+- Added a win receipt to the viewer profile so cleanup retries preserve the original credit even after newer awards roll off the recent ID list.
+- Distinguished a missing round or profile from a failed read on the settlement path. The Cloud shell now runs the Node suite directly.
+
+## AFTERHOURS takeover checkpoint
+
+- Loaded game state per relevant event and used the existing round snapshot as the authoritative state.
+- Restored the original deadline after restart, rejected late submissions and stale callbacks, and made round writes fail before notices or scoring.
+- Retained game commands, free-play scoring, the existing storage key, and compatibility with older round snapshots. Legacy starts now wait for an active AFTERHOURS round to finish or be stopped.
+- Added private `!game` instructions and an active-game view in the native panel, including rooms with a configured goal.
+- Added a zero-dependency simulator, a verification record, an initial roadmap, and a product ideas backlog.

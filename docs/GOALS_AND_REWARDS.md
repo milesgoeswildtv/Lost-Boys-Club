@@ -41,7 +41,7 @@ The earning values are configurable constants in the unified loyalty module.
 - `/ab admin` — control dashboard.
 - `/ab admin vip` — VIP summary.
 
-Each viewer may have up to three pending redemption requests. Approval records broadcaster fulfillment as due; it does not automatically deliver a reward.
+Each viewer may have up to the configured number of pending requests (three by default). The room retains 50 requests and preserves open requests ahead of closed history. If storage fails, the pending debit or refund can be retried. Approval records broadcaster fulfillment as due.
 
 ## Permanent room VIP
 
@@ -70,6 +70,8 @@ The existing advanced room-goal engine, tip menu, announcements, free-entry give
 - Watch session timestamps: `lbc_ab_watch_session_<username>`.
 - VIP members and recent tip-event IDs: `lbc_ab_vip_members_v1`.
 - Existing loyalty balances, award history, reward catalogue, and redemption requests retain their current `lbc_ab_rewards_*` keys.
+
+The first successful request mutation writes the new queue format under the same key. For a rollback, account for any newer balance changes before restoring older KV records. [Storage design](ARCHITECTURE.md#reward-redemption)
 
 ## Deployment and QA
 

@@ -3,7 +3,8 @@
  * Chaturbate SDK access stays in event handlers, never Shared Code.
  */
 LBC.setRuntime({
-  kvGet: function (key, fallback) { try { var value = $kv.get(key); return value === undefined || value === null || value === "" ? fallback : value; } catch (err) { return fallback; } },
+  emitOverlay: function (name, data) { if (typeof $overlay !== "undefined") $overlay.emit(name, data); },
+  kvGet: function (key, fallback) { return $kv.get(key, fallback); },
   kvSet: function (key, value, ttlSeconds) { try { if (typeof ttlSeconds === "number" && ttlSeconds > 0) return $kv.set(key, value, ttlSeconds); return $kv.set(key, value); } catch (err) { return false; } },
   sendNotice: function (message, options) { try { return $room.sendNotice(String(message), options || {}); } catch (err) { return false; } },
   createCallback: function (label, seconds, repeat) { try { if (typeof repeat === "boolean") return $callback.create(label, seconds, repeat); return $callback.create(label, seconds); } catch (err) { return false; } },
@@ -15,13 +16,10 @@ LBC.setRuntime({
 
 
 // AFTERDARK BROTHERHOOD — App Start
+LBC.runtime.kvSet("lbc_room_owner", $room.owner);
 // Drop stale viewing sessions; presence cannot be verified across app restarts.
 if (LBC.loyalty) LBC.loyalty.resetSessions();
 // Shared Code is executed before this handler.
-var state = $kv.get("lbc_v1_game", "");
-if (!state) {
-  $kv.set("lbc_v1_game", JSON.stringify({ type: "idle", active: false, secret: null, guesses: {}, startedAt: 0, endsAt: 0 }));
-}
 $room.sendNotice("🖤 AFTERDARK BROTHERHOOD brotherhood manager online. No map. No supervision. Questionable decisions.", { toUsername: $room.owner });
 
 // M2.4: resume the announcement schedule after app startup when enabled.
