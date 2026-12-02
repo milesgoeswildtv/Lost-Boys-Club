@@ -1,0 +1,28 @@
+<style>
+  html, body { margin: 0; background: transparent; }
+  #couple-card {
+    position: fixed; right: 4%; bottom: 8%; width: min(400px, 82vw);
+    box-sizing: border-box; padding: 18px 21px; border: 1px solid #ff55c7;
+    border-left: 5px solid #ff55c7; border-radius: 10px; background: rgba(12, 10, 15, .96);
+    color: #fff5fb; font: 500 1rem/1.4 system-ui, sans-serif;
+    box-shadow: 0 8px 38px #140416b0;
+  }
+  #couple-card[data-result] { border-left-color: #a6ff35; }
+  #couple-card[hidden], #couple-options[hidden] { display: none; }
+  .couple-brand { color: #ff55c7; text-transform: uppercase; font-size: .75rem; font-weight: 800; letter-spacing: .13em; }
+  #couple-title { font-weight: 800; font-size: 1.5rem; margin: 5px 0; }
+  #couple-prompt { white-space: pre-line; }
+  #couple-result, #couple-clock { color: #a6ff35; font-weight: 750; }
+  #couple-clock { float: right; font-variant-numeric: tabular-nums; }
+  #couple-options { padding-left: 1.35rem; }
+  #couple-instruction { color: #e8c7df; margin-top: 7px; }
+</style>
+<aside id="couple-card" hidden>
+  <span class="couple-brand">Afterdark Brotherhood</span>
+  <span id="couple-clock"></span>
+  <div id="couple-title"></div>
+  <div id="couple-prompt"></div>
+  <ol id="couple-options" type="A" hidden><li></li><li></li></ol>
+  <div id="couple-instruction"></div>
+  <div id="couple-result"></div>
+</aside>

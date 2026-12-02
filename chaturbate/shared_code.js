@@ -365,7 +365,9 @@ var LBC = (function () {
     }
 
     if (lower === "!ab" || lower === "!ab help") {
-      notice(helpText(), { toUsername: username });
+      var help = LBC.getSetting("legacyArcadeEnabled", false) === true ? helpText() :
+        "AFTERHOURS · Bad Influence, He Said / He Said, Make Him Break, and The Black Envelope. Type !game for the current prompt, !points for your balance, or !rewards for the shelf.";
+      notice(help, { toUsername: username });
       return;
     }
     if (lower === "!game") {
@@ -2068,6 +2070,10 @@ var LBC = (function () {
   }
 
   function readActiveGame() {
+    try {
+      var couple = LBC.coupleGames && LBC.coupleGames.active();
+      if (couple) return couple;
+    } catch (err) { /* Other game state remains available. */ }
     var pack = LBC.afterHours && LBC.afterHours.status();
     if (pack) return pack;
     for (var i = 0; i < nativeGameStates.length; i++) {
@@ -2160,6 +2166,16 @@ var LBC = (function () {
     }
 
     var args = [routedBody, username, isOwner];
+    if (LBC.coupleGames && safeCall(LBC.coupleGames.handle, args, "Couple Games")) {
+      activeDispatch = "";
+      return;
+    }
+    var archivedStart = /^\/ab(?: (?:codebreaker|scramble|wyr|position|charades|story|dare|caption|higher|trivia))? start$/i;
+    if (isOwner && LBC.getSetting("legacyArcadeEnabled", false) !== true && archivedStart.test(String(routedBody).trim())) {
+      LBC.operatorNotice("The arcade is archived. Open /ab 1 for the four couple games.");
+      activeDispatch = "";
+      return;
+    }
     if (LBC.afterHours && safeCall(LBC.afterHours.handleRoomGameCommand, args, "After Hours")) {
       activeDispatch = "";
       return;
@@ -2224,6 +2240,7 @@ var LBC = (function () {
     safeCall(LBC.processRoomGoalCallback, [label], "Advanced Goal Timer");
 
     safeCall(LBC.onRewardsCallback, [label], "Rewards Recovery");
+    if (LBC.coupleGames) safeCall(LBC.coupleGames.callback, [label], "Couple Games");
     if (LBC.afterHours) safeCall(LBC.afterHours.onCallback, [label], "After Hours");
     runModules("onCallback", [label]);
     activeDispatch = "";
@@ -2238,6 +2255,7 @@ var LBC = (function () {
 
     safeCall(LBC.resumeRoomGoalTimer, [], "Advanced Goal Timer Recovery");
     safeCall(LBC.recoverRewards, [], "Rewards Recovery");
+    if (LBC.coupleGames) safeCall(LBC.coupleGames.resume, [], "Couple Game Recovery");
     safeCall(LBC.recoverGuessGame, [], "Guess the Number Recovery");
     if (LBC.afterHours) safeCall(LBC.afterHours.onAppStart, [], "After Hours Recovery");
     runModules("onAppStart", []);
@@ -3475,10 +3493,10 @@ var LBC = (function () {
     var value = String(section || "").toLowerCase();
     if (value === "games") {
       var active = LBC.gameLibrary && LBC.gameLibrary.active ? LBC.gameLibrary.active() : null;
-      var names = LBC.gameLibrary && LBC.gameLibrary.list ? LBC.gameLibrary.list() : [];
+      var names = LBC.getSetting("legacyArcadeEnabled", false) === true ? LBC.gameLibrary.list() : LBC.coupleGames.names();
       LBC.operatorNotice("🎮 GAME CONTROL\nActive: " + (active && active.active ? active.name : "none") +
         "\nRegistered: " + (names.length ? names.join(", ") : "none") +
-        "\nUse each game's /ab <game> start/stop command.");
+        "\nOpen /ab 1 to start a game or stop the current round.");
       return;
     }
     if (value === "goal" || value === "goals") {
@@ -3670,6 +3688,11 @@ var LBC = (function () {
     if (name === "games") {
       var activeGame = LBC.gameLibrary && LBC.gameLibrary.active ? LBC.gameLibrary.active() : null;
       var baseGame = readJson("lbc_v1_game", {});
+      if (LBC.getSetting("legacyArcadeEnabled", false) !== true) {
+        say("AFTERHOURS · COUPLE GAMES" + (activeGame ? "\nActive: " + activeGame.name : "") +
+          "\n1. Bad Influence\n2. He Said / He Said\n3. Make Him Break\n4. The Black Envelope\n5. Stop current round\n0. Main menu");
+        return;
+      }
       say("GAMES" + (activeGame && activeGame.active ? "\nActive: " + activeGame.name : baseGame && baseGame.active ? "\nActive: Guess the Number" : "\nNo game running") +
         "\n1. Codebreaker\n2. Word Scramble\n3. Dirty Would You Rather\n4. Position Impossible\n5. Dirty Charades\n6. Guess the Number\n7. One Word Story\n8. Afterdark Dare Deck\n9. Caption Clash\n10. Higher or Lower\n11. Couple Trivia\n12. Stop active game\n13. Return to main menu");
     } else if (name === "goals") {
@@ -3750,6 +3773,25 @@ var LBC = (function () {
       if (sections[number]) { section(state, sections[number]); return { handled: true }; }
     }
     if (s === "games") {
+      if (LBC.getSetting("legacyArcadeEnabled", false) !== true) {
+        var coupleCommands = {1:"/ab bad start",2:"/ab said start",3:"/ab break start",4:"/ab envelope start"};
+        if (coupleCommands[number]) return {handled:true,command:coupleCommands[number]};
+        if (number === 5) {
+          if (LBC.coupleGames.active()) return {handled:true,command:"/ab couple stop"};
+          var archived = LBC.gameLibrary.active();
+          var archivedStops = {
+            "guess-number":"/ab stop","codebreaker":"/ab codebreaker stop","word-scramble":"/ab scramble stop",
+            "would-you-rather":"/ab wyr stop","position-impossible":"/ab position stop","dirty-charades":"/ab charades stop",
+            "one-word-story":"/ab story stop","afterdark-dare-deck":"/ab dare stop","caption-clash":"/ab caption stop",
+            "higher-or-lower":"/ab higher stop","couple-trivia":"/ab trivia stop"
+          };
+          if (archived && archivedStops[archived.id]) return {handled:true,command:archivedStops[archived.id]};
+          say("There is no active game to stop.");
+          return {handled:true};
+        }
+        say("Choose a couple game from 1–4, or 5 to stop.");
+        return {handled:true};
+      }
       var gameCommands = {1:"/ab codebreaker start",2:"/ab scramble start",3:"/ab wyr start",4:"/ab position start",5:"/ab charades start",6:"/ab start",7:"/ab story start",8:"/ab dare start",9:"/ab caption start",10:"/ab higher start",11:"/ab trivia start"};
       if (gameCommands[number]) return {handled:true,command:gameCommands[number]};
       if (number === 12) {
@@ -5128,4 +5170,312 @@ var LBC = (function () {
       else report(match[1] === "all" ? "all" : Number(match[1] || 7));
     }
   });
+}());
+
+/* AFTERHOURS — COUPLE GAMES */
+(function () {
+  "use strict";
+  var decks = {
+  "bad-influence": {
+    "name": "Bad Influence",
+    "alias": "bad",
+    "rounds": [
+      {"prompt":"Who gets 30 seconds to make the other guy blush?","a":"Host A goes first","b":"Host B goes first"},
+      {"prompt":"Which line gets delivered straight into his ear?","a":"Take your time. I like watching you try.","b":"Get on your knees. You can argue from there."},
+      {"prompt":"Who should give the other guy an obscenely specific compliment?","a":"Host A gives it","b":"Host B gives it"},
+      {"prompt":"Chat picks the opening move. Which one gets him squirming first?","a":"A painfully slow striptease","b":"Talk filthy while holding eye contact"},
+      {"prompt":"Who has to tell the room exactly where he wants the other guy's mouth?","a":"Host A answers first","b":"Host B answers first"},
+      {"prompt":"Which line should he say with a completely straight face?","a":"You look better with your mouth full.","b":"I was going to behave. Then you took your shirt off."}
+    ]
+  },
+  "he-said": {
+    "name": "He Said / He Said",
+    "alias": "said",
+    "rounds": [
+      {"prompt":"Who starts the teasing and then claims he was just sitting there?"},
+      {"prompt":"Who takes longer to get undressed when he knows the other one is watching?"},
+      {"prompt":"Who is more likely to say 'on your knees' first?"},
+      {"prompt":"Who says 'fuck me harder' louder?"},
+      {"prompt":"Who has the dirtier search history and the more innocent face?"},
+      {"prompt":"Who is more likely to turn 'we're going to bed early' into a very late night?"}
+    ]
+  },
+  "make-him-break": {
+    "name": "Make Him Break",
+    "alias": "break",
+    "rounds": [
+      {"prompt":"Pick their opener. They each get 20 seconds to make the other lose it.","a":"A filthy compliment with a straight face","b":"Say 'make me' without breaking eye contact"},
+      {"prompt":"What's more likely to make him crack?","a":"The dirtiest thing you'd whisper in his ear","b":"A slow striptease face with zero touching"},
+      {"prompt":"Pick the line they both have to sell.","a":"I can tell exactly what you're thinking.","b":"If you keep looking at me like that, we're going to be here a while."},
+      {"prompt":"Who can deliver shameless lines without cracking up?","a":"Pitch yourself like the world's filthiest dating ad","b":"Describe his ass like you're reviewing a five-star hotel"},
+      {"prompt":"Which opening bit breaks his composure first?","a":"Give him a pet name so filthy he has to repeat it","b":"Say his name like he just got caught doing something dirty"},
+      {"prompt":"Pick the rematch setup.","a":"Trade the worst dirty pickup line you can invent","b":"Tell him what he does with his mouth that turns your legs to jelly"}
+    ]
+  },
+  "black-envelope": {
+    "name": "The Black Envelope",
+    "alias": "envelope",
+    "rounds": [
+      {"answer":"first flirt","aliases":["first move","flirting","first time flirting"],"clues":["It started before anyone took a shirt off.","One of you thought he was being subtle.","Somebody made the first move."],"prompt":"Tell us what you were actually thinking the first time he flirted with you. Let him give his version after."},
+      {"answer":"dirty talk","aliases":["filthy talk","talk dirty"],"clues":["It's something you do with your mouth.","It works from the other side of the room.","A single sentence can ruin his ability to think."],"prompt":"Tell him the filthiest compliment you'd actually use when his pants are off. He gets to rate it out loud."},
+      {"answer":"striptease","aliases":["strip tease","undressing"],"clues":["There are layers to this one.","Speed is rarely the point.","He knows you're watching every button."],"prompt":"Tell us which of you puts on more of a show getting undressed. Give him your best impression for ten seconds."},
+      {"answer":"bad pickup line","aliases":["pickup line","pick up line","cheesy pickup"],"clues":["It usually starts with a question.","It's embarrassing before it's sexy.","Somehow it still worked on him."],"prompt":"Give him the worst pickup line that would honestly still work on you. He has one chance to sell it back."},
+      {"answer":"morning after","aliases":["the morning after","next morning"],"clues":["You don't usually plan this part.","The evidence might still be on the floor.","Somebody has to get up and make coffee."],"prompt":"Describe the face he makes the morning after you both know you stayed up too late. Let him do yours."},
+      {"answer":"tell","aliases":["his tell","the tell","giveaway"],"clues":["He thinks he's hiding it.","It's in his face before he says a word.","You know exactly when he wants you."],"prompt":"Tell chat his dead giveaway when he's horny. He gets to say yours, and you both have to keep a straight face."}
+    ]
+  }
+};
+
+  var KEY = "lbc_couple_round_v1";
+  var TIMER = "lbc_couple_timer_";
+  var RECOVER = "lbc_couple_recover";
+  var OVERLAY = "afterhours.couple";
+  var order = Object.keys(decks);
+
+  function read() {
+    return JSON.parse(LBC.runtime.kvRead(KEY, "null"));
+  }
+  function save(round) {
+    return LBC.runtime.kvSet(KEY, JSON.stringify(round)) === true;
+  }
+  function now() {
+    return Math.floor(Date.now() / 1000);
+  }
+  function clean(value) {
+    return String(value || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 25);
+  }
+  function normalize(value) {
+    return value.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+  }
+  function currentCard(round) {
+    return decks[round.game].rounds[round.index];
+  }
+  function votes(round) {
+    var ballots = Object.keys(round.ballots).map(function (key) { return round.ballots[key]; });
+    return [ballots.filter(function (v) { return v === "a"; }).length,
+      ballots.filter(function (v) { return v === "b"; }).length];
+  }
+  function outcome(round, first, second) {
+    var count = votes(round);
+    if (!count[0] && !count[1]) return "No votes. Hosts choose or pass.";
+    var winner = count[0] === count[1] ? "Tie. Hosts choose or pass."
+      : (count[0] > count[1] ? first : second) + " wins.";
+    return winner + " A: " + count[0] + " · B: " + count[1];
+  }
+
+  // This is the only projection sent to chat, the room panel, or the overlay.
+  function view(round) {
+    if (!round) return null;
+    var card = currentCard(round);
+    var result = {
+      game: round.game, id: round.game, name: decks[round.game].name, active: round.active,
+      phase: round.phase, endsAt: round.endsAt, prompt: card.prompt,
+      options: [], howToPlay: "", result: round.result || ""
+    };
+    if (round.phase === "cancelled") {
+      result.prompt = "";
+      return result;
+    }
+    if (round.game === "black-envelope" && round.phase !== "result") {
+      result.prompt = card.clues.slice(0, round.clues).map(function (clue, i) {
+        return "Clue " + (i + 1) + ": " + clue;
+      }).join("\n");
+      result.howToPlay = "!envelope <guess>";
+      result.clueCount = round.clues;
+    } else if (round.phase === "vote" || round.phase === "final-vote") {
+      result.options = round.phase === "final-vote" ? ["Host A", "Host B"] :
+        round.game === "he-said" ? ["They agree", "They split"] : [card.a, card.b];
+      result.howToPlay = "Vote !a or !b. One vote each.";
+      if (round.phase === "final-vote") result.prompt = "Who held his composure better?";
+    } else if (round.phase === "await-reveal") {
+      result.howToPlay = "Votes are locked. The hosts are about to reveal.";
+    } else if (round.game === "make-him-break" && round.phase === "result") {
+      result.prompt = "Who held his composure better?";
+    } else if (round.game === "make-him-break") {
+      result.prompt = round.opener || "Hosts choose an opener.";
+      result.howToPlay = {
+        ready: "Host A is up first.", "host-a": "Host A has 20 seconds.",
+        handoff: "Switch to Host B.", "host-b": "Host B has 20 seconds."
+      }[round.phase];
+    }
+    return result;
+  }
+
+  function text(display) {
+    var lines = [display.name.toUpperCase(), display.prompt];
+    if (display.options.length) lines.push("A: " + display.options[0], "B: " + display.options[1]);
+    lines.push(display.howToPlay, display.result);
+    return lines.filter(Boolean).join("\n");
+  }
+  function publish(round, announce) {
+    var display = view(round);
+    LBC.runtime.emitOverlay(OVERLAY, display);
+    if (announce && round.phase !== "cancelled") LBC.notice(text(display));
+    LBC.runtime.reloadPanel();
+  }
+  function timer(round) {
+    return TIMER + round.id + "_" + round.step;
+  }
+  function schedule(round) {
+    if (!round.active || !round.endsAt) return;
+    if (LBC.runtime.createCallback(timer(round), Math.max(1, round.endsAt - now())) === false) {
+      LBC.runtime.createCallback(RECOVER, 5);
+    }
+  }
+  function change(round, phase, seconds, message) {
+    var oldTimer = timer(round);
+    round.phase = phase;
+    round.step++;
+    round.endsAt = seconds ? now() + seconds : 0;
+    round.active = phase !== "result" && phase !== "cancelled";
+    round.result = message || "";
+    if (!save(round)) {
+      LBC.runtime.createCallback(RECOVER, 5);
+      return false;
+    }
+    LBC.runtime.cancelCallback(oldTimer);
+    schedule(round);
+    publish(round, true);
+    return true;
+  }
+
+  function tally(round) {
+    var card = currentCard(round);
+    if (round.game === "bad-influence") return change(round, "result", 0, outcome(round, card.a, card.b));
+    if (round.game === "black-envelope") {
+      var correct = Object.keys(round.ballots).filter(function (key) { return round.ballots[key] === "correct"; }).length;
+      return change(round, "result", 0, "Chat guessed: " + card.answer + " · " + correct + " correct. Open the envelope on camera.");
+    }
+    if (round.phase === "final-vote") return change(round, "result", 0, outcome(round, "Host A", "Host B"));
+    if (round.game === "he-said") return change(round, "await-reveal", 0);
+    var count = votes(round);
+    round.opener = count[0] === count[1] ? "" : count[0] > count[1] ? card.a : card.b;
+    return change(round, "ready", 0, outcome(round, card.a, card.b));
+  }
+
+  function expire(round) {
+    if (round.phase === "host-a") return change(round, "handoff", 0);
+    if (round.phase === "host-b") {
+      round.ballots = {};
+      return change(round, "final-vote", 20);
+    }
+    return tally(round);
+  }
+  function recover(label) {
+    var round;
+    try { round = read(); } catch (err) {
+      LBC.runtime.createCallback(RECOVER, 5);
+      return;
+    }
+    if (!round || !round.active || (label && label !== RECOVER && label !== timer(round))) return;
+    if (round.endsAt && round.endsAt <= now()) expire(round);
+    else if (!label || label === RECOVER) { schedule(round); publish(round, false); }
+  }
+
+  function start(previous, id, number) {
+    var deck = decks[id];
+    var active = LBC.gameLibrary.active();
+    if (active) { LBC.operatorNotice(active.name + " is already running. Stop it before starting another round."); return; }
+    var cursor = previous && previous.cursors || {};
+    var index = number ? Number(number) - 1 : Number(cursor[id] || 0);
+    if (!Number.isInteger(index) || index < 0 || index >= deck.rounds.length) {
+      LBC.operatorNotice("Choose a round from 1–" + deck.rounds.length + ".");
+      return;
+    }
+    cursor[id] = (index + 1) % deck.rounds.length;
+    var idStamp = Date.now() + "_" + Math.floor(Math.random() * 1000000);
+    var round = {
+      id: idStamp, game: id, index: index, cursors: cursor, step: 0,
+      active: true, phase: id === "black-envelope" ? "clues" : "vote",
+      endsAt: now() + (id === "black-envelope" ? 45 : 30),
+      clues: 1, entered: {}, ballots: {}
+    };
+    if (!save(round)) { LBC.operatorNotice("The round could not be saved. Try again."); return; }
+    schedule(round);
+    publish(round, true);
+  }
+
+  function enter(round, username, value) {
+    var name = clean(username);
+    if (!name) return;
+    var key = "user:" + name;
+    if (Object.prototype.hasOwnProperty.call(round.ballots, key)) {
+      LBC.notice("Your entry is already locked.", { toUsername: name });
+      return;
+    }
+    round.ballots[key] = value;
+    var first = !round.entered[key];
+    round.entered[key] = true;
+    if (!save(round)) { LBC.notice("Your entry could not be saved. Try again.", { toUsername: name }); return; }
+    if (first && LBC.rewards) LBC.rewards.award(name, 1, decks[round.game].name + " participation", "play:couple:" + round.id + ":" + name);
+    LBC.notice("Entry locked.", { toUsername: name });
+  }
+
+  function operator(round, action, first, second) {
+    if (!round || !round.active) { LBC.operatorNotice("There is no active couple game."); return; }
+    if (action === "stop") {
+      if (!change(round, "cancelled", 0)) LBC.operatorNotice("Could not stop the round. Try again.");
+    } else if (action === "overlay") publish(round, false);
+    else if (action === "close" && (round.phase === "vote" || round.phase === "clues" || round.phase === "final-vote")) tally(round);
+    else if (action === "reveal" && round.phase === "await-reveal" && /^[ab]$/.test(first) && /^[ab]$/.test(second)) {
+      var pick = function (letter) { return letter === "a" ? "Host A" : "Host B"; };
+      var count = votes(round);
+      change(round, "result", 0, "Host A picked " + pick(first) + " · Host B picked " + pick(second) + ". " +
+        (first === second ? "They agree." : "They split.") + " Chat: " + count[0] + " agree · " + count[1] + " split.");
+    } else if (action === "next" && round.phase === "clues" && round.clues < 3) {
+      round.clues++;
+      if (save(round)) publish(round, true);
+    } else if (action === "next" && (round.phase === "ready" || round.phase === "handoff")) {
+      change(round, round.phase === "ready" ? "host-a" : "host-b", 20);
+    } else LBC.operatorNotice("That action is unavailable in this phase. Use !game to check the current round.");
+  }
+
+  function handle(body, username, owner) {
+    var message = String(body || "").trim();
+    var command = message.toLowerCase();
+    var begin = command.match(/^\/ab (bad|said|break|envelope) start(?: (\d{1,2}))?$/);
+    var control = command.match(/^\/ab couple (stop|close|reveal|next|overlay)(?: ([ab]) ([ab]))?$/);
+    var ballot = command.match(/^!([ab])$/);
+    var guess = message.match(/^!envelope\s+(.{1,80})$/i);
+    if (!begin && !control && !ballot && !guess && command !== "!game") return false;
+    if ((begin || control) && !owner) return true;
+    var round;
+    try { round = read(); } catch (err) {
+      LBC.notice("The couple game is temporarily unavailable.", { toUsername: clean(username) });
+      return true;
+    }
+    if (round && round.active && round.endsAt && round.endsAt <= now()) {
+      if (!expire(round)) return true;
+      round = read();
+      // The message belonged to the expired round, never the next phase.
+      if (ballot || guess) return true;
+    }
+    if (begin) {
+      var id = order.find(function (key) { return decks[key].alias === begin[1]; });
+      start(round, id, begin[2]);
+    } else if (control) operator(round, control[1], control[2], control[3]);
+    else if (!round || !round.active) return false;
+    else if ((ballot || guess) && owner) LBC.operatorNotice("This entry is reserved for the audience.");
+    else if (command === "!game") LBC.notice(text(view(round)), { toUsername: clean(username) });
+    else if (ballot && (round.phase === "vote" || round.phase === "final-vote")) enter(round, username, ballot[1]);
+    else if (guess && round.phase === "clues") {
+      var card = currentCard(round);
+      var proposed = normalize(guess[1]);
+      enter(round, username, [card.answer].concat(card.aliases).indexOf(proposed) >= 0 ? "correct" : "other");
+    } else LBC.notice("This phase is closed to entries. Use !game for the current cue.", { toUsername: clean(username) });
+    return true;
+  }
+
+  LBC.coupleGames = {
+    names: function () { return order.map(function (id) { return decks[id].name; }); },
+    active: function () {
+      var round = read();
+      return round && round.active ? view(round) : null;
+    },
+    handle: handle,
+    callback: function (label) {
+      if (label === RECOVER || String(label || "").indexOf(TIMER) === 0) recover(label);
+    },
+    resume: recover
+  };
 }());

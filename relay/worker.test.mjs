@@ -36,8 +36,9 @@ assert.equal(normalizeChaturbateEvent(event("roomSubjectChange", { subject: "Aft
 const commands = [
   ["!code 4821", "CODEBREAKER"],
   ["!word afterdark", "WORD SCRAMBLE"],
-  ["!a", "DIRTY WOULD YOU RATHER"],
-  ["!b", "DIRTY WOULD YOU RATHER"],
+  ["!a", "ROOM VOTE"],
+  ["!b", "ROOM VOTE"],
+  ["!envelope dirty talk", "THE BLACK ENVELOPE"],
   ["!position missionary", "POSITION IMPOSSIBLE"],
   ["!charade answer", "DIRTY CHARADES"],
   ["!addword chaos", "ONE WORD STORY"],
@@ -61,7 +62,7 @@ for (const [message, game] of commands) {
 }
 assert.equal(normalizeChaturbateEvent(chat("!code 12")), null);
 assert.equal(normalizeChaturbateEvent(chat("hello everyone")), null);
-console.log("AFTERDARK relay normalization: PASS (13 game submission command variants + room events)");
+console.log("AFTERDARK relay normalization: PASS (14 game submission command variants + room events)");
 
 const configured = "https://events.example.test/room/current/";
 const originalFetch = globalThis.fetch;

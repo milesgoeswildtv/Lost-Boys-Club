@@ -18,7 +18,7 @@
       <nav aria-label="Room navigation">
         <a href="#floor">Game floor</a>
         <a href="#passport">Passport</a>
-        <a href="/stream/index.html?demo=1">Overlay rehearsal</a>
+        <a href="/stream/couple.html" target="_blank" rel="noopener">Overlay rehearsal</a>
       </nav>
       <span class="preview"><i></i> ROOM SIMULATION</span>
     </div>
@@ -34,9 +34,9 @@
           <div class="hero-content">
             <span class="status" id="status"><i></i> ROOM OPEN</span>
             <h1 id="hero-title">AFTER<span>HOURS</span></h1>
-            <p id="hero-copy">Your late-night game room. Play a round, add to the Vault, and see what the room unlocks.</p>
+            <p id="hero-copy">Two hosts. Chat picks the trouble.</p>
             <div class="hero-actions">
-              <button class="primary" id="start">Start Codebreaker <span aria-hidden="true">↗</span></button>
+              <button class="primary" id="start">Start Bad Influence</button>
               <button class="secondary" id="end" hidden>End round</button>
               <button class="secondary" id="how" hidden>Ask !game</button>
             </div>
@@ -45,7 +45,7 @@
         </section>
 
         <section id="floor" aria-labelledby="floor-heading">
-          <div class="section-heading"><h2 id="floor-heading">Game floor</h2><span>11 GAMES · FREE TO PLAY</span></div>
+          <div class="section-heading"><h2 id="floor-heading">Game floor</h2><span>4 GAMES · FREE TO PLAY</span></div>
           <div id="games" class="games"></div>
         </section>
 
@@ -61,9 +61,9 @@
             </div>
             <p>Restart keeps saved room data and rebuilds the timers. Simulated tips never move real tokens.</p>
             <details open>
-              <summary>On-stream Codebreaker card</summary>
-              <a class="overlay-link" href="/stream/index.html?demo=1">Open the broadcast overlay rehearsal</a>
-              <p id="stream-card">Start Codebreaker to see the message sent to the broadcast overlay.</p>
+              <summary>Broadcast card output</summary>
+              <a class="overlay-link" href="/stream/couple.html" target="_blank" rel="noopener">Open the broadcast overlay rehearsal</a>
+              <p id="stream-card">Start a game to see its broadcast card.</p>
             </details>
             <details>
               <summary>Native panel output</summary>
@@ -80,7 +80,7 @@
             <span class="tiny-tag" id="vault-state">LOCKED</span>
           </div>
           <div id="vault-meter" class="meter" aria-label="Vault progress"></div>
-          <div class="vault-footer"><span id="vault-count"></span><button class="text-button" id="vault-open" disabled>Open co-op ↗</button></div>
+          <div class="vault-footer"><span id="vault-count"></span></div>
         </section>
 
         <section class="card chat" aria-labelledby="chat-heading">
@@ -112,17 +112,22 @@
           <ul id="stamps"></ul>
         </section>
 
-        <section class="card relay" aria-labelledby="relay-heading">
+        <section class="card relay" aria-labelledby="host-heading" id="host-actions" hidden>
           <div class="card-top">
             <span class="tile-icon" aria-hidden="true">⇆</span>
-            <div><h2 id="relay-heading">Duo Relay</h2><p id="relay-copy">Two hosts. Two clues. One room.</p></div>
+            <div><h2 id="host-heading">Host controls</h2><p id="host-cue"></p></div>
           </div>
-          <button class="secondary" id="relay-start">Start relay ↗</button>
-          <button class="primary" id="reveal" hidden>Reveal clue</button>
+          <div class="host-buttons">
+            <button class="secondary" id="close-vote" hidden>Close voting</button>
+            <button class="secondary" id="next-cue" hidden>Next cue</button>
+            <button class="secondary" id="lock-a" hidden>Lock Host A</button>
+            <button class="secondary" id="lock-b" hidden>Lock Host B</button>
+            <button class="primary" id="reveal" hidden>Reveal both answers</button>
+          </div>
         </section>
       </aside>
     </div>
-    <footer>Local room simulation · Vault, XP, Passport, and Duo Relay are playable prototypes. Chaturbate Testbed verification is pending.</footer>
+    <footer>Room simulation · The four couple games use the Chaturbate source. The Vault and Passport save locally in this preview.</footer>
   </main>
 </body>
 </html>

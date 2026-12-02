@@ -8,7 +8,7 @@ node --test tests/simulator.test.cjs tests/preview.test.mjs
 
 The simulator runs the authored Shared Code and the original event tabs in a fresh JavaScript context per event. Room KV and the fake scheduler survive events. A simulated restart clears timers and runs App Start again. No broadcaster or real viewer data is used.
 
-The full suite passes 51 scenarios on Node v24.22.3. All ten Guess the Number regression cases failed on the earlier checkpoint, commit `4b75695`. The bundle verifier passed `node --check`.
+The full suite passes 56 scenarios on Node v24.22.3. All ten Guess the Number regression cases failed on the earlier checkpoint, commit `4b75695`. The bundle verifier passed `node --check`.
 
 Coverage includes all five games, interleaved submissions, repeated votes and timeout callbacks, late answers, host authorization, legacy overlap, a pre-upgrade round, a failing registered module, restart before and after timeout, scheduling and KV failure, joins, equal anonymous tips, and native panel output with and without a room goal. Winner-credit tests cover rejected profile writes across restart, failed cleanup after successful credit, failed profile reads, and a failed round read during a start command.
 
@@ -38,8 +38,12 @@ Testbed results and live verification are pending. The Cloud browser failed to i
 
 ## Integration checkpoint
 
-The integration branch brings together the 11-game native and stream branch and the takeover recovery fixes. Run the 51-scenario Node suite, the bundle verifier, and the relay normalization suite. Integration cases cover all game starts and stops, private host navigation, a late viewer, disabled starts, a migrated reward queue, viewer-exit credit, and publish-after-settlement behavior for Codebreaker.
+The integration branch brings together the 11-game native and stream branch and the takeover recovery fixes. Run the Node suite, the bundle verifier, and the relay normalization suite. Integration cases cover all game starts and stops, private host navigation, a late viewer, disabled starts, a migrated reward queue, viewer-exit credit, and publish-after-settlement behavior for Codebreaker.
 
 The local preview includes the existing overlay's demo route at `/stream/index.html?demo=1`. The new native Codebreaker card needs a Testbed install and an encoder rehearsal. [Run of show and acceptance steps](STREAM_REHEARSAL.md)
 
 The relay alarm fixtures cover a rejected cursor, a changed feed URL, and an unexpected continuation URL. The deployed relay still reported a historical HTTP 400 and zero connected clients when checked. The source recovery change has yet to be exercised against the broadcaster's real event feed.
+
+## Couple lineup verification
+
+The current suite plays all four new games through native handlers and checks archive defaults, restart recovery, vote locking, host-only reveals, multi-stage timers, hidden envelope prompts, and failed writes. Launch the private playtest and open **Overlay rehearsal** in another tab to follow prompt and result events. The native Chaturbate overlay still needs the Testbed rehearsal.

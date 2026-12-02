@@ -22,9 +22,9 @@ done
 
 ## Playable room preview
 
-Run `node preview/server.mjs` and open port 3000. The preview executes the 11-game room scripts against simulated Chaturbate events. The Overlay rehearsal link opens the existing broadcast graphics in demo mode. It also provides room-specific prototypes for the House Vault, Duo Relay, and a Season Passport. Preview progress lives in the current browser.
+Run `node preview/server.mjs` and open port 3000. The preview runs Bad Influence, He Said / He Said, Make Him Break, and The Black Envelope through the Chaturbate scripts. **Run sample night** plays a three-viewer vote and restarts the simulated app. Open **Overlay rehearsal** in a second tab to see the broadcast card change as you play. The Vault and Passport save in the current browser.
 
-Start with **Run sample night** to vote as three viewers, restart the simulated app, and unlock the House Vault. Open the co-op challenge and switch viewers to turn two keys. In **Duo Relay**, reveal a clue as Host A, solve it as a viewer, then switch to Host B to reveal the next clue. **Test controls** includes a clock skip, a simulated tip, and a points grant for trying a redemption. Select Host A for reward review.
+[Couple game questions and host cues](docs/COUPLE_GAME_QUESTIONS.md)
 
 ## Testbed deployment
 
@@ -35,7 +35,7 @@ Start with **Run sample night** to vote as three viewers, restart the simulated 
 
 ## Stream rehearsal
 
-Stage the native Codebreaker card under **Broadcast Overlays** in the Developer Portal using `chaturbate/overlays/codebreaker.html` and `chaturbate/overlays/codebreaker.js`. Add the resulting URL as a browser source for the encoder rehearsal. The existing relay overlay remains available for graphics and manual cards. [Run of show](docs/STREAM_REHEARSAL.md)
+Stage the native couple game card under **Broadcast Overlays** in the Developer Portal using `chaturbate/overlays/couple-games.html` and `chaturbate/overlays/couple-games.js`. Add the resulting URL as a browser source for the encoder rehearsal. The existing relay overlay remains available for graphics and manual cards. [Run of show](docs/STREAM_REHEARSAL.md)
 
 Use `node preview/build.mjs /path/to/dist` to package the browser preview and overlay demo for static hosting.
 

@@ -226,6 +226,12 @@
     "collapsible": true,
     "collapsed": false,
     "settings": {
+      "legacyArcadeEnabled": {
+        "type": "boolean",
+        "title": "Legacy arcade",
+        "description": "Show the original arcade lineup. Leave off to use the four couple games.",
+        "default": false
+      },
       "gameCodebreakerEnabled": {
         "type": "boolean",
         "title": "Codebreaker",

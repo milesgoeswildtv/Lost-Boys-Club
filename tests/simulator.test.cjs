@@ -37,7 +37,7 @@ function room(initial = [], testModule = "", settings = {}) {
   function event(name, data = {}) {
     const api = {
       Date: Clock,
-      $settings: { dailyVisitPoints: 0, ...settings },
+      $settings: { dailyVisitPoints: 0, legacyArcadeEnabled: true, ...settings },
       $overlay: { emit(name, data) { overlay.push({ name, data }); } },
       Math: random,
       $kv: {
@@ -799,4 +799,109 @@ test("User Exit awards a completed watch interval once", () => {
   sim.leave("alice");
   sim.leave("alice");
   assert.equal(sim.points("alice"), 1);
+});
+
+function coupleRoom() {
+  return room([], "", { legacyArcadeEnabled: false });
+}
+
+const coupleOverlay = sim => sim.overlay.filter(packet => packet.name === "afterhours.couple").at(-1)?.data;
+const coupleState = sim => JSON.parse(sim.store.get("lbc_couple_round_v1") || "null");
+
+test("the default Games menu exposes the couple lineup and retires arcade starts", () => {
+  const sim = coupleRoom();
+  sim.chat("/ab codebreaker start");
+  assert.equal(sim.round(), null);
+  sim.chat("/ab 1");
+  assert.match(sim.notices.at(-1).message, /Bad Influence[\s\S]*He Said[\s\S]*Make Him Break[\s\S]*The Black Envelope/);
+  sim.chat("/ab 1", "alice");
+  assert.equal(coupleState(sim), null);
+  sim.chat("/ab 1");
+  assert.equal(coupleState(sim).game, "bad-influence");
+  sim.chat("/ab 5");
+  assert.equal(coupleState(sim).phase, "cancelled");
+});
+
+test("Bad Influence counts each viewer once and keeps a round across App Start", () => {
+  const sim = coupleRoom();
+  sim.chat("/ab bad start 2");
+  const deadline = coupleState(sim).endsAt;
+  sim.chat("!a", "alice");
+  sim.chat("!b", "alice");
+  sim.chat("!b", "bob");
+  sim.advance(10);
+  sim.restart();
+  assert.equal(coupleOverlay(sim).endsAt, deadline);
+  sim.chat("!a", "moth");
+  sim.advance(20);
+  for (const label of [...sim.timers.keys()]) sim.fire(label);
+  assert.equal(coupleOverlay(sim).phase, "result");
+  assert.match(coupleOverlay(sim).result, /A: 2 · B: 1/);
+  assert.equal(sim.points("alice"), 1);
+});
+
+test("He Said waits for a closed vote and an owner reveal", () => {
+  const sim = coupleRoom();
+  sim.chat("/ab said start 3");
+  sim.chat("/ab couple reveal a b");
+  assert.equal(coupleOverlay(sim).phase, "vote");
+  sim.chat("!b", "alice");
+  sim.chat("/ab couple close");
+  sim.chat("/ab couple reveal a b", "alice");
+  assert.equal(coupleOverlay(sim).phase, "await-reveal");
+  assert.equal(coupleOverlay(sim).result, "");
+  sim.chat("/ab couple reveal a b");
+  assert.match(coupleOverlay(sim).result, /Host A picked Host A · Host B picked Host B.*They split.*1 split/);
+});
+
+test("Make Him Break uses two timed turns and a separate final ballot", () => {
+  const sim = coupleRoom();
+  sim.chat("/ab break start");
+  sim.chat("!a", "alice");
+  sim.chat("/ab couple close");
+  assert.equal(coupleOverlay(sim).phase, "ready");
+  sim.chat("/ab couple next");
+  assert.equal(coupleOverlay(sim).phase, "host-a");
+  sim.chat("/ab couple next");
+  assert.equal(coupleOverlay(sim).phase, "host-a");
+  sim.advance(20);
+  for (const label of [...sim.timers.keys()]) sim.fire(label);
+  assert.equal(coupleOverlay(sim).phase, "handoff");
+  sim.chat("/ab couple next");
+  assert.equal(coupleOverlay(sim).phase, "host-b");
+  sim.advance(20);
+  for (const label of [...sim.timers.keys()]) sim.fire(label);
+  assert.equal(coupleOverlay(sim).phase, "final-vote");
+  sim.chat("!b", "alice");
+  sim.chat("/ab couple close");
+  assert.match(coupleOverlay(sim).result, /Host B wins.*A: 0 · B: 1/);
+  assert.equal(sim.points("alice"), 1);
+});
+
+test("The Black Envelope holds the host prompt and answer until reveal", () => {
+  const sim = coupleRoom();
+  sim.chat("/ab envelope start 2");
+  assert.match(coupleOverlay(sim).prompt, /Clue 1/);
+  assert.doesNotMatch(JSON.stringify(coupleOverlay(sim)), /you'd actually use|Chat guessed/);
+  sim.chat("/ab couple next");
+  sim.chat("/ab couple next");
+  assert.match(coupleOverlay(sim).prompt, /Clue 3/);
+  sim.chat("!envelope talk dirty", "alice");
+  sim.chat("!envelope wrong", "bob");
+  sim.chat("/ab couple close");
+  assert.match(coupleOverlay(sim).result, /dirty talk · 1 correct/);
+  assert.match(coupleOverlay(sim).prompt, /you'd actually use/);
+});
+
+test("rejected writes neither publish an apparent start nor confirm a vote", () => {
+  const sim = coupleRoom();
+  sim.failWrites("lbc_couple_round_v1");
+  sim.chat("/ab bad start");
+  assert.equal(coupleOverlay(sim), undefined);
+  sim.failWrites(null);
+  sim.chat("/ab bad start");
+  sim.failWrites("lbc_couple_round_v1");
+  sim.chat("!a", "alice");
+  assert.equal(sim.points("alice"), 0);
+  assert.match(sim.notices.at(-1).message, /could not be saved/);
 });

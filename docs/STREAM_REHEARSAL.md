@@ -1,30 +1,22 @@
-# AFTERDARK BROTHERHOOD · Run of show
+# AFTERDARK BROTHERHOOD · Couple-game rehearsal
 
-This rehearsal pairs the native room with the existing Streamlabs or OBS look. The browser playtest lets you learn the commands with simulated viewers. Use a Chaturbate Testbed copy for the camera and native overlay rehearsal.
+Load the usual AFTERDARK scene. Keep the activity card away from the center of the camera. Stage Shared Code, all event tabs, Advanced Settings, and the Couple Games Broadcast Overlay in a Testbed copy. Add the overlay URL to OBS or Streamlabs before starting a round. Run `/ab couple overlay` to resend the active card after a source reconnect.
 
-## Before the room opens
-
-- Load the usual AFTERDARK scene. Keep activity cards in a corner and leave the camera's center clear. Use the existing AFTERDARK overlay for room alerts and visuals.
-- In the Developer Portal copy, stage Shared Code, all eight event tabs, Advanced Settings, and the Codebreaker Broadcast Overlay together. The overlay files live under `chaturbate/overlays/`. Add the generated overlay URL as a browser source above the camera and check it on the encoder you plan to use. On Streamlabs Mobile, verify the Custom URL source on the phone.
-- Check mic levels and cue assignments. Host A owns start, stop, and result controls. Host B reads the prompt, reacts to chat, and keeps the camera segment moving.
-- Start a throwaway Codebreaker round in Testbed. Run `/ab codebreaker overlay` if the browser source joined late. Finish it with two test viewers and check that the same result appears in chat and on camera.
-
-## A 15-minute opening set
-
-| When | What viewers see and hear | Host action |
+| Cue | On camera | Controls |
 | --- | --- | --- |
-| **Doors open · 0:00** | Host A says “Welcome to Afterdark. We’ll give you the prompt. Chat gets to decide where this goes.” Host B points out `!game` for anyone arriving late. | Open `/ab` privately. Keep the overlay clear of the camera until a round starts. |
-| **First round · 1:00** | Codebreaker appears in a corner with the command and clock. Host B narrates the pressure without reading private hints. Give late arrivals one quick reminder about `!code`. | Host A sends `/ab codebreaker start`. After the result, read the winning name once and leave room for the reaction. |
-| **Give chat the wheel · 4:00** | “A or B? We’ve got strong opinions. You get the final vote.” Each host argues for one of the actual displayed options, then reacts to the tally. | Start `/ab wyr start`. The existing overlay Control Room can show the prompt and post the final tally from chat. |
-| **The room writes the bit · 8:00** | “Caption this. We’ll give you a pose and 90 seconds.” Host B performs a pose you both choose. The hosts read a short list of entries aloud and pick the line they want to feature. | Start `/ab caption start`. Use `/ab caption winner <username>` before the round ends. Use the verified result in the existing overlay Control Room. |
-| **Close the set · 13:00** | Call out the memorable line or result and name the next activity. If the room is quiet, use One Word Story as an easy way back in. | Start `/ab story start` if you want another short round. Use `/ab 1` then `/ab 12` to end an active game from the menu. |
+| Doors open | Host A says “You know how to vote. The bad ideas are our department.” Host B brings up the first choice. | `/ab bad start 2` |
+| Bad Influence | Chat picks which line gets delivered into his ear. Read the winning option and play off the reaction. | `!a` / `!b` · host can use `/ab couple close` |
+| He Said / He Said | Privately pick A or B for who is more likely to say “on your knees” first. Chat predicts agree or split. Each of you defends his answer after the reveal. | `/ab said start 3` · close voting · `/ab couple reveal <a|b> <a|b>` |
+| Make Him Break | Chat picks the opener. Give each guy 20 seconds. Let chat call the winner. | `/ab break start 4` · `/ab couple next` for each host |
+| Open the envelope | Read the clues while chat guesses. Open the prompt, put the other guy on the spot, and let him answer back. | `/ab envelope start 2` · use `/ab couple next` for clues · `/ab couple close` to open |
 
-For a shorter opening, run Codebreaker and one audience vote. If the native card fails to refresh, keep playing through chat, hide that source, and use the existing Control Room to post the official result. If the automatic tip and follow feed is reconnecting, the host can still publish cards through the operator path once the overlay relay is connected.
+The Games submenu uses `/ab 1` from the main menu and offers all four games. Use `/ab couple stop` to clear an active bit. The original arcade menu is available through the **Legacy arcade** setting. It defaults off.
 
-## What to verify before a live show
+## Accept the rehearsal
 
-- An owner can start and stop a round, and a viewer sees only their own private replies.
-- The on-camera Codebreaker card shows only the public instructions and countdown during play. It reveals the answer after the saved result.
-- A reconnect can recover the active card with `/ab codebreaker overlay`.
-- The scene remains readable on a phone, and the presenters stay clear of the graphics.
-- The site playtest and native room use consistent names and instructions. The site still stores simulated results in the browser.
+- Verify the overlay shows each public prompt, available votes, countdown, handoff, and final result.
+- For He Said, agree on a private way to mark both answers. Send both through the broadcaster chat command after voting closes. Anyone who sees that command at reveal sees only details being revealed at that moment.
+- For The Black Envelope, confirm the private host prompt and accepted answer first appear in the reveal.
+- Check the graphic beside the two of you on camera and on a phone. The existing Control Room can publish a manual card if the overlay needs a fallback.
+
+[All 24 questions and cues](COUPLE_GAME_QUESTIONS.md)

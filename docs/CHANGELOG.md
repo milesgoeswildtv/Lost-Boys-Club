@@ -1,5 +1,11 @@
 # Changelog
 
+## AFTERHOURS couple lineup
+
+- Replaced the default arcade menu and browser game floor with Bad Influence, He Said / He Said, Make Him Break, and The Black Envelope.
+- Added rotating or host-selected prompts, timed votes and host turns, private rehearsal locks, and a black, hot pink, and acid green broadcast card.
+- Kept the earlier game handlers available for recovered rounds and optional archive access.
+
 ## Playable roadmap preview
 
 - Added a browser room that runs the native scripts against simulated Chaturbate events with role switching, chat, tips, rewards, panel output, and restarts.

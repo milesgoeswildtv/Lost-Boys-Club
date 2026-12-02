@@ -270,7 +270,8 @@ export function normalizeChaturbateEvent(event) {
     const submissions = [
       [/^!code\s+\d{4}$/, "CODEBREAKER", "CODE ATTEMPT RECEIVED"],
       [/^!word\s+\S+/, "WORD SCRAMBLE", "ANSWER SUBMITTED"],
-      [/^!(?:a|b)$/, "DIRTY WOULD YOU RATHER", "VOTE RECEIVED"],
+      [/^!(?:a|b)$/, "ROOM VOTE", "VOTE RECEIVED"],
+      [/^!envelope\s+\S+/, "THE BLACK ENVELOPE", "GUESS RECEIVED"],
       [/^!position\s+\S+/, "POSITION IMPOSSIBLE", "GUESS SUBMITTED"],
       [/^!charade\s+\S+/, "DIRTY CHARADES", "GUESS SUBMITTED"],
       [/^!addword\s+\S+/, "ONE WORD STORY", "WORD ADDED TO THE STORY"],
