@@ -1,5 +1,11 @@
 # Changelog
 
+## Recoverable reward redemption
+
+- Recorded redemption debits and declined-request refunds before applying them. Storage retries use a receipt saved with the viewer balance.
+- Preserved all open requests at queue capacity, retained existing request IDs during migration, and blocked review of ambiguous legacy IDs.
+- Changed approval, debit, and refund confirmations to follow successful writes.
+
 ## Recoverable AFTERHOURS winner credit
 
 - Persisted the winner before crediting points so failed reads, writes, and restarts can be retried without accepting a different winner.

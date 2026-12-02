@@ -400,3 +400,142 @@ test("a failed round read cannot replace an existing round", () => {
   assert.equal(sim.store.has("lbc_v1_game"), false);
   assert.equal(sim.timers.size, 1);
 });
+
+const REWARD_QUEUE = "lbc_ab_rewards_requests";
+
+function rewardRoom(initial = []) {
+  const sim = room(initial);
+  sim.chat("/ab points grant alice 100");
+  sim.chat("/ab rewards add 25 Choose a theme");
+  return sim;
+}
+
+test("redemption cannot charge when recording the request fails", () => {
+  const sim = rewardRoom();
+  sim.failWrites(REWARD_QUEUE);
+  sim.chat("!redeem 1", "alice");
+  assert.equal(sim.points("alice"), 100);
+  assert.equal(sim.notices.some(n => /request #1 submitted/.test(n.message)), false);
+  sim.failWrites(null);
+  sim.chat("!redeem 1", "alice");
+  assert.equal(sim.points("alice"), 75);
+  assert.match(JSON.stringify(sim.notices), /request #1 submitted/);
+});
+
+test("redemption resumes on restart when the initial debit fails", () => {
+  const sim = rewardRoom();
+  sim.failWrites(ALICE_POINTS);
+  sim.chat("!redeem 1", "alice");
+  assert.equal(sim.points("alice"), 100);
+  assert.equal(sim.notices.some(n => /request #1 submitted/.test(n.message)), false);
+  sim.failWrites(null);
+  sim.restart();
+  assert.equal(sim.points("alice"), 75);
+  sim.chat("/ab rewards pending");
+  assert.match(sim.notices.at(-1).message, /#1 alice/);
+});
+
+test("repeating a redemption during recovery does not debit twice", () => {
+  const sim = rewardRoom();
+  sim.failWrites(REWARD_QUEUE, value => JSON.parse(value).operation === null);
+  sim.chat("!redeem 1", "alice");
+  assert.equal(sim.points("alice"), 75);
+  sim.failWrites(null);
+  sim.chat("!redeem 1", "alice");
+  assert.equal(sim.points("alice"), 75);
+  sim.chat("/ab rewards pending");
+  assert.match(sim.notices.at(-1).message, /#1 alice/);
+  assert.doesNotMatch(sim.notices.at(-1).message, /#2/);
+});
+
+test("declining retries a failed refund without marking it complete", () => {
+  const sim = rewardRoom();
+  sim.chat("!redeem 1", "alice");
+  sim.failWrites(ALICE_POINTS);
+  sim.chat("/ab rewards deny 1");
+  assert.equal(sim.points("alice"), 75);
+  assert.equal(sim.notices.some(n => /points refunded/.test(n.message)), false);
+  sim.failWrites(null);
+  sim.advance(15);
+  for (const label of sim.timers.keys()) sim.fire(label);
+  sim.chat("/ab rewards deny 1");
+  assert.equal(sim.points("alice"), 100);
+  assert.equal(sim.notices.filter(n => /Your reward request #1 was declined/.test(n.message)).length, 1);
+});
+
+test("declining retries failed queue cleanup without refunding twice", () => {
+  const sim = rewardRoom();
+  sim.chat("!redeem 1", "alice");
+  sim.failWrites(REWARD_QUEUE, value => JSON.parse(value).operation === null ||
+    JSON.stringify(JSON.parse(value)).includes('"status":"denied"'));
+  sim.chat("/ab rewards deny 1");
+  assert.equal(sim.points("alice"), 100);
+  sim.failWrites(null);
+  sim.restart();
+  sim.chat("/ab rewards deny 1");
+  assert.equal(sim.points("alice"), 100);
+  assert.equal(sim.notices.filter(n => /Your reward request #1 was declined/.test(n.message)).length, 1);
+});
+
+test("reward writes fail closed on queue read errors", () => {
+  const sim = rewardRoom();
+  sim.chat("!redeem 1", "alice");
+  const before = sim.store.get(REWARD_QUEUE);
+  sim.failReads(REWARD_QUEUE);
+  sim.chat("!redeem 1", "alice");
+  sim.chat("/ab rewards approve 1");
+  assert.equal(sim.points("alice"), 75);
+  assert.equal(sim.store.get(REWARD_QUEUE), before);
+});
+
+test("legacy requests stay reviewable and new IDs follow the old sequence", () => {
+  const original = { id: 50, user: "alice", itemId: 1, name: "Old reward", cost: 25, status: "pending", at: 1 };
+  const sim = rewardRoom([
+    [REWARD_QUEUE, JSON.stringify([original])],
+    ["lbc_ab_rewards_next_id", "100"]
+  ]);
+  sim.chat("/ab rewards approve 50");
+  sim.chat("!redeem 1", "alice");
+  sim.chat("/ab rewards pending");
+  assert.match(sim.notices.at(-1).message, /#100 alice/);
+  assert.equal(sim.points("alice"), 75);
+  sim.chat("/ab rewards deny 50");
+  assert.equal(sim.points("alice"), 75);
+});
+
+test("a full review queue preserves all pending requests and refuses a new debit", () => {
+  const requests = Array.from({ length: 50 }, (_, index) => ({
+    id: index + 1, user: "viewer" + index, itemId: 1,
+    name: "Old reward", cost: 25, status: "pending", at: index
+  }));
+  const sim = rewardRoom([[REWARD_QUEUE, JSON.stringify(requests)]]);
+  sim.chat("!redeem 1", "alice");
+  assert.equal(sim.points("alice"), 100);
+  sim.chat("/ab rewards pending");
+  assert.match(sim.notices.at(-1).message, /#1 viewer0/);
+  assert.match(sim.notices.at(-1).message, /#50 viewer49/);
+});
+
+test("an approval notice is sent only after the queue accepts the change", () => {
+  const sim = rewardRoom();
+  sim.chat("!redeem 1", "alice");
+  sim.failWrites(REWARD_QUEUE);
+  sim.chat("/ab rewards approve 1");
+  assert.equal(sim.notices.some(n => /fulfillment is now due/.test(n.message)), false);
+  sim.failWrites(null);
+  sim.chat("/ab rewards approve 1");
+  sim.chat("/ab rewards approve 1");
+  assert.equal(sim.points("alice"), 75);
+  assert.equal(sim.notices.filter(n => /fulfillment is now due/.test(n.message)).length, 1);
+});
+
+test("existing duplicate request IDs cannot refund the wrong viewer", () => {
+  const pending = { id: 1, itemId: 1, name: "Old reward", cost: 25, status: "pending", at: 1 };
+  const sim = rewardRoom([[REWARD_QUEUE, JSON.stringify([
+    { ...pending, user: "alice" }, { ...pending, user: "bob" }
+  ])]]);
+  sim.chat("/ab rewards deny 1");
+  assert.equal(sim.points("alice"), 100);
+  assert.equal(sim.points("bob"), 0);
+  assert.match(sim.notices.at(-1).message, /ambiguous/);
+});

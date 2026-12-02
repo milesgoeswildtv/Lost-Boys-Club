@@ -11,7 +11,7 @@ Baseline `ec4b95f` on `main` contained one Shared Code script, seven event tabs,
 | Below-camera panel | Authored as a native template. The branch renders active AFTERHOURS information and retains a goal row when configured. Desktop and mobile Testbed pending. |
 | Tip totals, acknowledgment, and room goals | Authored. Simulation covers equal-value anonymous tips, aggregate totals, and acknowledgment cooldown. Sequential-goal behavior, real tip identity, and replay guarantees remain open. |
 | Viewer recognition | Authored welcome with simulated repeat-join cooldown. Source has no departure handler. Long-term progression and configurable public recognition are candidates. |
-| Loyalty | Authored points, reward catalog, requests, and host review. Game awards are simulated. Debit, queue, and refund use separate KV writes and can diverge after partial failure. |
+| Loyalty | Points, reward catalog, requests, and host review. Simulated debits and refunds resume after interrupted writes. The queue preserves unreviewed requests, reads the prior storage format, and rejects ambiguous duplicate IDs during review. Real callback and KV behavior remain unverified. |
 | AFTERHOURS winner credit | Pending outcomes resume after restart or storage errors in simulation. The viewer profile records the confirmation alongside credit. Parallel platform events and older game settlement remain unverified. |
 | Tip menu and announcements | Authored chat commands and scheduled announcements. End-to-end regression coverage is pending. |
 | Native shortcuts, XP levels, community milestones, and season collections | Planned candidates. |

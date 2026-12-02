@@ -401,6 +401,8 @@ var LBC = (function () {
 (function () {
   "use strict";
   var USER="lbc_ab_rewards_user_",CAT="lbc_ab_rewards_catalog",REQ="lbc_ab_rewards_requests",NEXT="lbc_ab_rewards_next_id";
+  var MAX_REQUESTS = 50;
+  var RECOVERY = "lbc_rewards_recovery";
   function clean(v){return String(v||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,25);}
   function read(k,d){try{var x=LBC.runtime.kvGet(k,"");return x?JSON.parse(x):d;}catch(e){return d;}}
   function write(k,v){return LBC.runtime.kvSet(k,JSON.stringify(v));}
@@ -417,12 +419,15 @@ var LBC = (function () {
       spent: Math.max(0, Number(saved.spent) || 0),
       ids: Array.isArray(saved.ids) ? saved.ids.slice(-30) : [],
       history: Array.isArray(saved.history) ? saved.history.slice(0, 8) : [],
-      lastAfterHoursWin: String(saved.lastAfterHoursWin || "")
+      lastAfterHoursWin: String(saved.lastAfterHoursWin || ""),
+      lastRedemption: String(saved.lastRedemption || "")
     };
   }
   function saveUser(p){return p?write(USER+p.username.toLowerCase(),p):false;}
-  function catalog(){var a=read(CAT,[]);return Array.isArray(a)?a.slice(0,12):[];}
-  function requests(){var a=read(REQ,[]);return Array.isArray(a)?a.slice(-50):[];}
+  function catalog(requireReadable) {
+    var items = requireReadable ? JSON.parse(LBC.runtime.kvRead(CAT, "[]")) : read(CAT, []);
+    return Array.isArray(items) ? items.slice(0, 12) : [];
+  }
   function addCredit(profile, points, reason, id) {
     if (id && profile.ids.indexOf(id) >= 0) return false;
     profile.balance = Math.min(1000000, profile.balance + points);
@@ -465,14 +470,228 @@ var LBC = (function () {
     }
   }
   function showCatalog(){var a=catalog();LBC.notice(a.length?"🖤 BROTHERHOOD REWARDS\n"+a.map(function(x){return "#"+x.id+" · "+x.cost+" pts — "+x.name;}).join("\n")+"\nRedeem with !redeem <number>. Points are earned by free game participation.":"Rewards shelf empty. Broadcaster: /ab rewards add 100 Reward name.");}
-  function review(id,approve){var a=requests(),r=null;for(var i=0;i<a.length;i++)if(Number(a[i].id)===id){r=a[i];break;}if(!r||r.status!=="pending"){LBC.notice("Pending reward request not found.");return;}r.status=approve?"approved":"denied";if(!approve){var p=getUser(r.user,true);if(p){p.balance+=r.cost;p.spent=Math.max(0,p.spent-r.cost);p.history.unshift({kind:"refund",points:r.cost,reason:"Request #"+id+" denied",at:Date.now()});saveUser(p);}}write(REQ,a);LBC.notice(approve?"Approved #"+id+": "+r.user+" — "+r.name+". Broadcaster fulfillment is now due.":"Denied #"+id+"; "+r.cost+" points refunded to "+r.user+".");LBC.notice(approve?"Your reward request #"+id+" was approved: "+r.name+".":"Your reward request #"+id+" was declined; points refunded.",{toUsername:r.user});}
-  function redeem(user,itemId){var name=clean(user),a=catalog(),item=null;for(var i=0;i<a.length;i++)if(Number(a[i].id)===Number(itemId)){item=a[i];break;}if(!item){LBC.notice("That reward is not available.",{toUsername:name});return;}var p=getUser(name),list=requests(),pending=list.filter(function(r){return r.user.toLowerCase()===name.toLowerCase()&&r.status==="pending";});if(pending.length>=3){LBC.notice("You have three pending reward requests already.",{toUsername:name});return;}if(!p||p.balance<item.cost){LBC.notice("You need "+item.cost+" points. Your balance is "+(p?p.balance:0)+".",{toUsername:name});return;}var id=Math.max(1,Number(LBC.runtime.kvGet(NEXT,"1"))||1);LBC.runtime.kvSet(NEXT,String(id+1));p.balance-=item.cost;p.spent+=item.cost;p.history.unshift({kind:"reserved",points:item.cost,reason:"Request #"+id,at:Date.now()});saveUser(p);list.push({id:id,user:name,itemId:item.id,name:item.name,cost:item.cost,status:"pending",at:Date.now()});write(REQ,list.slice(-50));LBC.notice("Reward request #"+id+" submitted: "+item.name+". The broadcaster will review it.",{toUsername:name});LBC.notice(name+" requested reward #"+id+": "+item.name+" ("+item.cost+" points).");}
-  LBC.rewards={version:"1.1",award:award,awardAfterHoursWin:awardAfterHoursWin,balance:function(name){var p=getUser(name);return p?p.balance:0;}};
+  function readQueue() {
+    var saved = JSON.parse(LBC.runtime.kvRead(REQ, "[]"));
+    if (Array.isArray(saved)) {
+      var previousNext = Number(LBC.runtime.kvRead(NEXT, "1"));
+      var largest = saved.reduce(function (max, request) {
+        return Math.max(max, Number(request.id));
+      }, 0);
+      saved = { nextId: Math.max(previousNext, largest + 1), requests: saved, operation: null };
+    }
+    if (!saved || !Array.isArray(saved.requests) ||
+        !Number.isSafeInteger(saved.nextId) || saved.nextId < 1) {
+      throw new Error("Invalid rewards queue");
+    }
+    return saved;
+  }
+
+  function requestById(queue, id) {
+    var matches = queue.requests.filter(function (request) { return Number(request.id) === id; });
+    return matches.length === 1 ? matches[0] : null;
+  }
+
+  function queueFailure(username) {
+    LBC.notice("Rewards are temporarily unavailable. Please try again.", { toUsername: clean(username) });
+  }
+
+  function queueForCommand(username) {
+    try {
+      return readQueue();
+    } catch (err) {
+      queueFailure(username);
+      return null;
+    }
+  }
+
+  function announceReview(request, approved) {
+    LBC.notice(approved
+      ? "Approved #" + request.id + ": " + request.user + " — " + request.name + ". Broadcaster fulfillment is now due."
+      : "Denied #" + request.id + "; " + request.cost + " points refunded to " + request.user + ".");
+    LBC.notice(approved
+      ? "Your reward request #" + request.id + " was approved: " + request.name + "."
+      : "Your reward request #" + request.id + " was declined; points refunded.",
+      { toUsername: request.user });
+  }
+
+  function applyRedemption(request, kind) {
+    var profile = getUser(request.user, true);
+    var cost = Number(request.cost);
+    if (!profile || !Number.isSafeInteger(cost) || cost < 1) return false;
+
+    // A room has one in-flight redemption operation. Keep its receipt even
+    // when regular awards rotate their bounded history.
+    var receipt = kind + ":" + request.id;
+    if (profile.lastRedemption === receipt) return true;
+
+    var reserve = kind === "reserve";
+    if (reserve && profile.balance < cost) return false;
+    profile.balance += reserve ? -cost : cost;
+    profile.spent = Math.max(0, profile.spent + (reserve ? cost : -cost));
+    profile.history.unshift({
+      kind: reserve ? "reserved" : "refund",
+      points: cost,
+      reason: "Request #" + request.id + (reserve ? "" : " denied"),
+      at: Date.now()
+    });
+    profile.history = profile.history.slice(0, 8);
+    profile.lastRedemption = receipt;
+    return saveUser(profile) === true;
+  }
+
+  function finishRedemption(queue) {
+    var operation = queue.operation;
+    if (!operation) return true;
+
+    var request = requestById(queue, operation.id);
+    var reserve = operation.kind === "reserve";
+    var expectedStatus = reserve ? "reserving" : "pending";
+    if (!request || (!reserve && operation.kind !== "refund") || request.status !== expectedStatus) return false;
+
+    try {
+      if (!applyRedemption(request, operation.kind)) return false;
+    } catch (err) {
+      return false;
+    }
+    request.status = reserve ? "pending" : "denied";
+    queue.operation = null;
+    if (write(REQ, queue) !== true) {
+      request.status = expectedStatus;
+      queue.operation = operation;
+      return false;
+    }
+
+    LBC.runtime.cancelCallback(RECOVERY);
+    if (reserve) {
+      LBC.notice("Reward request #" + request.id + " submitted: " + request.name + ". The broadcaster will review it.",
+        { toUsername: request.user });
+      LBC.notice(request.user + " requested reward #" + request.id + ": " + request.name + " (" + request.cost + " points).");
+    } else {
+      announceReview(request, false);
+    }
+    return true;
+  }
+
+  function retryRewards() {
+    LBC.runtime.createCallback(RECOVERY, 15);
+  }
+
+  function recoverRewards() {
+    try {
+      if (finishRedemption(readQueue())) return;
+    } catch (err) {
+      // Reads can fail without changing the journal.
+    }
+    retryRewards();
+  }
+
+  function finishForCommand(queue, username) {
+    if (finishRedemption(queue)) return true;
+    retryRewards();
+    LBC.notice("A reward request is still being processed. Please check again shortly.", { toUsername: clean(username) });
+    return false;
+  }
+
+  function beginRedemption(queue, request, kind, username) {
+    queue.operation = { id: request.id, kind: kind };
+    if (write(REQ, queue) !== true) {
+      queueFailure(username);
+      return;
+    }
+    finishForCommand(queue, username);
+  }
+
+  function review(id, approve, username) {
+    var queue = queueForCommand(username);
+    if (!queue || !finishForCommand(queue, username)) return;
+    var request = requestById(queue, id);
+    if (!request || request.status !== "pending") {
+      LBC.notice("Pending reward request not found or ID is ambiguous.", { toUsername: clean(username) });
+      return;
+    }
+    if (approve) {
+      request.status = "approved";
+      if (write(REQ, queue) === true) announceReview(request, true);
+      else queueFailure(username);
+      return;
+    }
+    beginRedemption(queue, request, "refund", username);
+  }
+
+  function redeem(user, itemId) {
+    var name = clean(user);
+    if (!name) return;
+    var queue = queueForCommand(name);
+    if (!queue) return;
+
+    var inFlight = queue.operation && queue.operation.kind === "reserve"
+      ? requestById(queue, queue.operation.id) : null;
+    var resumingSameRequest = inFlight && clean(inFlight.user).toLowerCase() === name.toLowerCase() &&
+      Number(inFlight.itemId) === itemId;
+    if (!finishForCommand(queue, name) || resumingSameRequest) return;
+
+    var item;
+    var profile;
+    try {
+      item = catalog(true).find(function (candidate) { return Number(candidate.id) === itemId; });
+      profile = getUser(name, true);
+    } catch (err) {
+      queueFailure(name);
+      return;
+    }
+    var cost = item && Number(item.cost);
+    if (!Number.isSafeInteger(cost) || cost < 1) {
+      LBC.notice("That reward is not available.", { toUsername: name });
+      return;
+    }
+    var pending = queue.requests.filter(function (request) { return request.status === "pending"; });
+    var player = name.toLowerCase();
+    if (pending.filter(function (request) { return clean(request.user).toLowerCase() === player; }).length >= 3) {
+      LBC.notice("You have three pending reward requests already.", { toUsername: name });
+      return;
+    }
+    if (pending.length >= MAX_REQUESTS || !Number.isSafeInteger(queue.nextId + 1)) {
+      LBC.notice("The reward queue is full. Please check again later.", { toUsername: name });
+      return;
+    }
+    if (!profile || profile.balance < cost) {
+      LBC.notice("You need " + cost + " points. Your balance is " + (profile ? profile.balance : 0) + ".", { toUsername: name });
+      return;
+    }
+
+    // Keep every open request and use any remaining slots for recent history.
+    var closedSlots = MAX_REQUESTS - pending.length - 1;
+    var history = queue.requests.filter(function (request) { return request.status !== "pending"; });
+    var keep = pending.concat(closedSlots ? history.slice(-closedSlots) : []);
+    queue.requests = queue.requests.filter(function (request) { return keep.indexOf(request) !== -1; });
+
+    var request = {
+      id: queue.nextId++, user: name, itemId: itemId, name: item.name,
+      cost: cost, status: "reserving", at: Date.now()
+    };
+    queue.requests.push(request);
+    beginRedemption(queue, request, "reserve", name);
+  }
+
+  function showPending(username) {
+    var queue = queueForCommand(username);
+    if (!queue || !finishForCommand(queue, username)) return;
+    var pending = queue.requests.filter(function (request) { return request.status === "pending"; });
+    LBC.notice(pending.length ? "PENDING REWARDS\n" + pending.map(function (request) {
+      return "#" + request.id + " " + request.user + " — " + request.name + " (" + request.cost + " pts)";
+    }).join("\n") : "No pending reward requests.");
+  }
+
+  LBC.recoverRewards = recoverRewards;
+  LBC.onRewardsCallback = function (label) {
+    if (label === RECOVERY) recoverRewards();
+  };
+  LBC.rewards={version:"1.2",award:award,awardAfterHoursWin:awardAfterHoursWin,balance:function(name){var p=getUser(name);return p?p.balance:0;}};
   LBC.handleRewardsCommand=function(raw,user,isOwner){var body=String(raw||"").trim(),low=body.toLowerCase(),m;if(low==="!points"){var p=getUser(user);if(p)LBC.notice(p.username+" · "+p.balance+" BROTHERHOOD POINTS\nEarned: "+p.earned+" · Redeemed: "+p.spent+"\nPoints cannot be purchased or earned by tipping.",{toUsername:p.username});return;}if(low==="!rewards"){showCatalog();return;}if((m=body.match(/^!redeem\s+([1-9][0-9]{0,3})$/i))){redeem(user,Number(m[1]));return;}if(!isOwner||(low.indexOf("/ab rewards")!==0&&low.indexOf("/ab points")!==0))return;
     if((m=body.match(/^\/ab rewards add\s+([1-9][0-9]{0,5})\s+(.{2,60})$/i))){var a=catalog();if(a.length>=12){LBC.notice("Rewards shelf is full (12 items).");return;}var id=a.reduce(function(max,x){return Math.max(max,Number(x.id)||0);},0)+1;var name=String(m[2]).replace(/[\r\n\t]/g," ").replace(/\s+/g," ").trim().slice(0,60);a.push({id:id,cost:Number(m[1]),name:name});write(CAT,a);LBC.notice("Added reward #"+id+": "+name+" · "+m[1]+" points.");return;}
     if((m=low.match(/^\/ab rewards remove\s+([1-9][0-9]{0,3})$/))){var rid=Number(m[1]),old=catalog(),next=old.filter(function(x){return Number(x.id)!==rid;});if(next.length===old.length){LBC.notice("Reward not found.");return;}write(CAT,next);LBC.notice("Reward #"+rid+" removed.");return;}
-    if((m=low.match(/^\/ab rewards (approve|deny)\s+([1-9][0-9]{0,4})$/))){review(Number(m[2]),m[1]==="approve");return;}
-    if(low==="/ab rewards pending"){var q=requests().filter(function(x){return x.status==="pending";});LBC.notice(q.length?"PENDING REWARDS\n"+q.map(function(x){return "#"+x.id+" "+x.user+" — "+x.name+" ("+x.cost+" pts)";}).join("\n"):"No pending reward requests.");return;}
+    if((m=low.match(/^\/ab rewards (approve|deny)\s+([1-9][0-9]{0,15})$/))){review(Number(m[2]),m[1]==="approve",user);return;}
+    if(low==="/ab rewards pending"){showPending(user);return;}
     if(low==="/ab rewards"||low==="/ab rewards list"){showCatalog();return;}
     if((m=body.match(/^\/ab points grant\s+([A-Za-z0-9_-]{1,25})\s+([1-9][0-9]{0,2})$/i))){if(award(m[1],Number(m[2]),"Broadcaster bonus","admin:"+Date.now()+":"+Math.random()))LBC.notice("Granted "+m[2]+" points to "+clean(m[1])+".");return;}
     LBC.notice("REWARDS: /ab rewards add 100 Reward name · remove 1 · pending · approve 1 · deny 1 · list. POINTS: /ab points grant username 10. VIEWERS: !points · !rewards · !redeem 1.");
@@ -1472,6 +1691,7 @@ var LBC = (function () {
     safeCall(originals.higherCallback, [label], "Higher or Lower");
     safeCall(originals.triviaCallback, [label], "Couple Trivia");
 
+    safeCall(LBC.onRewardsCallback, [label], "Rewards Recovery");
     if (LBC.afterHours) safeCall(LBC.afterHours.onCallback, [label], "After Hours");
     runModules("onCallback", [label]);
   }
@@ -1483,6 +1703,7 @@ var LBC = (function () {
     safeCall(originals.resumeHigherLower, [], "Higher or Lower Recovery");
     safeCall(originals.resumeTrivia, [], "Couple Trivia Recovery");
 
+    safeCall(LBC.recoverRewards, [], "Rewards Recovery");
     if (LBC.afterHours) safeCall(LBC.afterHours.onAppStart, [], "After Hours Recovery");
     runModules("onAppStart", []);
   }

@@ -47,15 +47,17 @@ Points are a free-play engagement score. They are never awarded for tipping, can
 - `/ab rewards deny 1` — deny a request and automatically refund the points.
 - `/ab points grant username 10` — issue a broadcaster bonus.
 
-Each viewer may have up to three pending requests. Requests are stored persistently. Approved rewards must be fulfilled by the broadcaster; approval is not an automatic platform action. Reward descriptions should be clear, appropriate, and within platform rules.
+Each viewer may have up to three pending requests. The room keeps up to 50 requests. Open requests take priority over closed history and a full queue stops new debits until the broadcaster reviews a request. A debit or refund can appear as processing while the app retries storage. A viewer repeating the same redemption while it is processing resumes the existing request. Once submitted, another `!redeem` is a new request. Approved rewards must be fulfilled by the broadcaster. Reward descriptions should be clear, appropriate, and within platform rules.
 
 ## Storage
 
 - Goal state: `lbc_m2_room_goal` (legacy key retained).
 - Reward catalogue: `lbc_ab_rewards_catalog`.
 - Per-viewer balance/history: `lbc_ab_rewards_user_<username>`.
-- Redemption requests: `lbc_ab_rewards_requests`.
-- Request sequence: `lbc_ab_rewards_next_id`.
+- Redemption requests, current sequence, and unfinished operation: `lbc_ab_rewards_requests`.
+- Legacy request sequence: `lbc_ab_rewards_next_id`, read when opening an older request array.
+
+The first successful mutation writes the new queue format. For a rollback, account for any newer balance changes before restoring older KV records. [Storage design](ARCHITECTURE.md#reward-redemption)
 
 Existing game, tip-stat, and LBC compatibility keys remain unchanged.
 

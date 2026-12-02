@@ -17,7 +17,13 @@ Starting a round schedules its callback and persists the snapshot before announc
 
 For wins, the same key stores a pending result before the app changes the viewer balance. The pending result locks the winner, closes entries, and defers new rounds. The viewer record stores any uncredited participation point and the five-point win alongside the last AFTERHOURS win ID in one write. The callback, App Start, or the next relevant game command can retry settlement. If profile credit succeeds and clearing the pending result fails, the saved win ID prevents a second credit even after later awards roll off the recent ID list. The result notice follows cleanup. An interruption after cleanup and before the notice can lose the notice.
 
-Round and winner-profile reads use the SDK's missing-key default and preserve errors so a transient read failure cannot overwrite existing state. Deploy Shared Code with the matching event tabs to use this behavior. The simulator covers sequential failures and retries. Platform event serialization and parallel KV access remain unverified. Other game awards and multi-key redemption still have their own recovery gaps.
+Round and winner-profile reads use the SDK's missing-key default and preserve errors so a transient read failure cannot overwrite existing state. Deploy Shared Code with the matching event tabs to use this behavior. The simulator covers sequential failures and retries. Platform event serialization and parallel KV access remain unverified. Legacy game awards still have separate recovery gaps.
+
+## Reward redemption
+
+The room's request record contains the next ID, retained requests, and one unfinished debit or refund. A redemption reserves its ID and records the intended debit before saving the viewer's balance. A decline records the intended refund before crediting the viewer. The profile write includes a receipt for that operation. Queue cleanup confirms the result and unlocks another operation. App Start, a retry callback, or a relevant reward command can resume it. Approval only needs a single queue write.
+
+Old request arrays are read in place. The first successful mutation writes the new envelope under the same key, using the greater of the old sequence and the highest request ID plus one. Before any rollout, retain a copy of both old KV values and the viewer profiles needed for recovery. An older app version cannot read the new envelope. Backup restoration must account for any newer debits or refunds.
 
 ## Presentation and privacy
 

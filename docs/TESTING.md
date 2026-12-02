@@ -8,9 +8,11 @@ node --test tests/simulator.test.cjs
 
 The simulator runs the authored Shared Code and the original event tabs in a fresh JavaScript context per event. Room KV and the fake scheduler survive events. A simulated restart clears timers and runs App Start again. No broadcaster or real viewer data is used.
 
-The takeover checkpoint's 17 scenarios now pass under the actual Node CLI. Four new storage cases initially failed on that checkpoint and now pass as well. The full suite passes 21 scenarios on Node v24.22.3. All eight deployable scripts passed `node --check`.
+The full suite passes 31 scenarios on Node v24.22.3. Nine of the ten redemption cases failed against the prior checkpoint, commit `54f11b3`. All eight deployable scripts passed `node --check`.
 
 Coverage includes all five games, interleaved submissions, repeated votes and timeout callbacks, late answers, host authorization, legacy overlap, a pre-upgrade round, a failing registered module, restart before and after timeout, scheduling and KV failure, joins, equal anonymous tips, and native panel output with and without a room goal. Winner-credit tests cover rejected profile writes across restart, failed cleanup after successful credit, failed profile reads, and a failed round read during a start command.
+
+Redemption tests cover a failed request write, restart during debit, replay during cleanup, interrupted refunds, queue read errors, old sequence migration, full queues, durable approval notices, and ambiguous legacy IDs.
 
 ## Chaturbate V2 Testbed
 
@@ -19,6 +21,7 @@ Coverage includes all five games, interleaved submissions, repeated votes and ti
 - [ ] Restart during a Codebreaker round, then after its deadline. Verify the original deadline, single result notice, and expected loyalty credit.
 - [ ] Trigger two identical legitimate tips from one viewer, a tip from a second viewer, and an anonymous tip. Confirm the actual payload fields and aggregate/goal accounting. Document any available stable event identifier before implementing deduplication.
 - [ ] Check ordinary chat, viewer entry/exit, a legacy game, announcements, and reward review. Confirm which events are actually installed in the Portal.
+- [ ] Redeem a reward with a viewer balance, verify its debit and request ID, restart the draft, then deny the request. Verify the balance is restored and repeating the deny leaves it unchanged.
 - [ ] Verify the native panel on desktop and mobile with and without a configured goal. Confirm chat controls and `!game` work when the panel permission is unavailable.
 - [ ] Inspect editor diagnostics and record real callback timing, storage limits and return behavior observed. Verify the owner can stop a running game after recovery.
 
