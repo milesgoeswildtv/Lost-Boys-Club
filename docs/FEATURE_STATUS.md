@@ -1,5 +1,7 @@
 # Feature status
 
+The four couple games are the default in the native menu and private playtest. The original arcade uses an opt-in setting. [Couple game questions](COUPLE_GAME_QUESTIONS.md) · [Rehearsal](STREAM_REHEARSAL.md)
+
 Baseline `ec4b95f` on `main` contained one Shared Code script, seven event tabs, operational notes, and no executable test suite. Existing QA records describe mocked checks of earlier releases. This matrix describes current source and test coverage.
 
 | Feature | Status and evidence |

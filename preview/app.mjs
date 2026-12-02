@@ -21,7 +21,7 @@ function element(tag, text, className) {
 }
 
 function goToChat() {
-  if (narrow.matches) document.querySelector(".chat").scrollIntoView({ block: "start" });
+  if (narrow.matches) document.querySelector(".chat").scrollIntoView({ block: "start", behavior: "instant" });
 }
 
 function showRoomChange(action, scroll = false) {
@@ -184,8 +184,8 @@ byId("role").addEventListener("change", event => showRoomChange(() => room.selec
 byId("start").addEventListener("click", () => showRoomChange(() => room.launch("bad-influence"), true));
 byId("end").addEventListener("click", () => showRoomChange(() => room.control("stop")));
 byId("how").addEventListener("click", () => { send("!game"); goToChat(); });
-byId("restart").addEventListener("click", () => showRoomChange(() => room.restart(), true));
-byId("advance").addEventListener("click", () => showRoomChange(() => room.advance(120), true));
+byId("restart").addEventListener("click", () => showRoomChange(() => room.restart()));
+byId("advance").addEventListener("click", () => showRoomChange(() => room.advance(120)));
 byId("tip").addEventListener("click", () => showRoomChange(() => room.tip(byId("role").value), true));
 byId("grant").addEventListener("click", () => {
   const role = byId("role").value;

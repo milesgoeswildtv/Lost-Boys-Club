@@ -98,7 +98,7 @@ footer{color:var(--muted);padding:25px 0;font-size:12px}
 @media(max-width:1050px){.games{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-content{padding-inline:30px}.shell{padding-inline:23px}}
 @media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}aside{grid-row:auto}.game{min-height:105px}.shell{padding-inline:16px}.top-inner{gap:12px;min-height:58px}nav{display:none}.room-meta{display:none}.hero{min-height:263px}.hero-content{padding:26px 22px}.section-heading h2{font-size:30px}}
 @media(max-width:390px){.games{grid-template-columns:repeat(2,minmax(0,1fr))}.room-name,.preview{font-size:9px}.room-bar .secondary{font-size:12px}}
-@media(max-width:760px){.left,aside{display:contents}.hero{order:0}.hero:not(.is-live) h1{font-size:clamp(48px,15vw,75px)}.chat{order:1}.vault{order:2}#floor{order:3}.relay{order:4}.passport{order:5}.control-section{order:6}.layout{gap:14px}.section-heading{margin-top:8px}}
+@media(max-width:760px){.left,aside{display:contents}.hero{order:0}.hero:not(.is-live) h1{font-size:clamp(48px,15vw,75px)}.chat{order:1}.relay{order:2}.vault{order:3}#floor{order:4}.passport{order:5}.control-section{order:6}.layout{gap:14px}.section-heading{margin-top:8px}}
 .overlay-link{display:inline-block;color:var(--pink);margin-top:9px;text-decoration:underline;text-underline-offset:3px}
 .hero.has-result .status,#vault-state{border-color:#527317}
 .hero.has-result p,.passport-stats{color:var(--green)}

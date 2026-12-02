@@ -1,5 +1,7 @@
 # AFTERDARK BROTHERHOOD — Core Activation & Chaturbate Registration
 
+The current default is the four-game couple lineup. Use the [couple-game rehearsal](STREAM_REHEARSAL.md) for its menu and overlay. The commands documented below describe the optional Legacy arcade.
+
 This is the operator checklist for installing the current core build in the Chaturbate Developer Portal. GitHub is the source of truth for the code, but it does **not** synchronize files into the portal.
 
 ## Release lineage
