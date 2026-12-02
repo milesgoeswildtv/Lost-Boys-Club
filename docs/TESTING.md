@@ -41,3 +41,5 @@ Testbed results and live verification are pending. The Cloud browser failed to i
 The integration branch brings together the 11-game native and stream branch and the takeover recovery fixes. Run the 51-scenario Node suite, the bundle verifier, and the relay normalization suite. Integration cases cover all game starts and stops, private host navigation, a late viewer, disabled starts, a migrated reward queue, viewer-exit credit, and publish-after-settlement behavior for Codebreaker.
 
 The local preview includes the existing overlay's demo route at `/stream/index.html?demo=1`. The new native Codebreaker card needs a Testbed install and an encoder rehearsal. [Run of show and acceptance steps](STREAM_REHEARSAL.md)
+
+The relay alarm fixtures cover a rejected cursor, a changed feed URL, and an unexpected continuation URL. The deployed relay still reported a historical HTTP 400 and zero connected clients when checked. The source recovery change has yet to be exercised against the broadcaster's real event feed.

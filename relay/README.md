@@ -59,6 +59,10 @@ Enter the Worker base URL and `EVENT_INGEST_TOKEN`. The control room can send al
 
 When `CB_EVENTS_URL` is configured, the Durable Object long-polls the Chaturbate Events API while an OBS WebSocket client is connected. The Worker converts tips, arrivals/departures, follows, fan-club joins, media purchases, broadcast start/stop, room subject changes, Three Doors selections, and safe submission acknowledgements for all 11 game command families. It intentionally does not mirror viewer-submitted answers. The Events API does not expose the app's private KV state, so authoritative game prompts, scores, and winners still require operator-published lifecycle/results events or a separately supported state-export mechanism. Higher or Lower's legacy command contract still needs a dedicated audit.
 
+## Recovery after a rejected event cursor
+
+The relay discards a saved cursor when its feed URL differs from the configured endpoint, or when Chaturbate returns HTTP 400 or 410 for the cursor. On the next poll it uses the configured endpoint. After a prior successful connection, it takes the new cursor and skips the first catch-up batch so old tip and follow alerts stay off the broadcast. A failing configured endpoint continues to report its HTTP status and needs operator investigation.
+
 ## Security
 
 - Never publish either secret.

@@ -1,6 +1,16 @@
 const ALLOWED_TYPES = new Set(["effect","tip","viewer","room","notification","game_reveal","winner","goal_update","activity","community","loyalty","vip","retention","overlay_state","game_start","game_update","game_round","game_results","game_end","overlay_settings"]);
 const MAX_EVENT_BYTES = 4096;
 
+function feedCursor(value, configured) {
+  if (typeof value !== "string" || !value) return null;
+  try {
+    const cursor = new URL(value);
+    return cursor.origin === configured.origin && cursor.pathname === configured.pathname ? cursor : null;
+  } catch {
+    return null;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -109,24 +119,37 @@ export class AfterdarkRelay {
     if (this.polling) { await this.state.storage.setAlarm(Date.now() + 1500); return; }
     this.polling = true;
     const previousStatus = await this.state.storage.get("pollStatus") || {};
+    const attemptedAt = new Date().toISOString();
     await this.state.storage.put("pollStatus", {
-      ...previousStatus, state: "polling", lastAttemptAt: new Date().toISOString()
+      ...previousStatus, state: "polling", lastAttemptAt: attemptedAt
     });
     try {
-      const nextUrl = await this.state.storage.get("nextUrl") || this.env.CB_EVENTS_URL;
-      const pollUrl = new URL(nextUrl);
+      const configured = new URL(this.env.CB_EVENTS_URL);
+      const saved = await this.state.storage.get("nextUrl");
+      const cursor = feedCursor(saved, configured);
+      if (saved && !cursor) await this.state.storage.delete("nextUrl");
+      const pollUrl = cursor || configured;
       pollUrl.searchParams.set("timeout", "10");
       const response = await fetch(pollUrl.toString(), { headers: { "Accept": "application/json" } });
+      if (cursor && (response.status === 400 || response.status === 410)) {
+        await this.state.storage.delete("nextUrl");
+      }
       if (!response.ok) throw new Error("Chaturbate event feed returned " + response.status);
       const body = await response.json();
-      if (typeof body.nextUrl === "string" && body.nextUrl) await this.state.storage.put("nextUrl", body.nextUrl);
-      for (const item of (Array.isArray(body.events) ? body.events.slice(0, 100) : [])) {
-        const event = normalizeChaturbateEvent(item);
-        if (event) this.broadcast(event);
+      const next = feedCursor(body.nextUrl, configured);
+      if (!next || !Array.isArray(body.events)) throw new Error("Invalid event feed response");
+      await this.state.storage.put("nextUrl", next.href);
+      // A recovery from the feed root can contain old events. Resume at its
+      // new cursor before sending any more alerts to the broadcast.
+      if (cursor || !previousStatus.lastSuccessAt) {
+        for (const item of body.events.slice(0, 100)) {
+          const event = normalizeChaturbateEvent(item);
+          if (event) this.broadcast(event);
+        }
       }
       const recovered = (previousStatus.consecutiveFailures || 0) > 0;
       await this.state.storage.put("pollStatus", {
-        state: "connected", lastAttemptAt: previousStatus.lastAttemptAt || new Date().toISOString(),
+        state: "connected", lastAttemptAt: attemptedAt,
         lastSuccessAt: new Date().toISOString(), consecutiveFailures: 0, lastError: null
       });
       if (recovered) this.broadcast({ type: "notification", data: {
@@ -141,7 +164,7 @@ export class AfterdarkRelay {
       const lastError = statusMatch ? "HTTP_" + statusMatch[1] :
         (error instanceof TypeError ? "NETWORK_OR_TIMEOUT" : "INVALID_FEED_RESPONSE");
       await this.state.storage.put("pollStatus", {
-        state: "reconnecting", lastAttemptAt: new Date().toISOString(),
+        state: "reconnecting", lastAttemptAt: attemptedAt,
         lastSuccessAt: previousStatus.lastSuccessAt || null,
         consecutiveFailures: failureCount, lastError
       });
