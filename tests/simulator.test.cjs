@@ -905,3 +905,113 @@ test("rejected writes neither publish an apparent start nor confirm a vote", () 
   assert.equal(sim.points("alice"), 0);
   assert.match(sim.notices.at(-1).message, /could not be saved/);
 });
+
+test("free game participation funds a private media claim from request through delivery", () => {
+  const sim = coupleRoom();
+  sim.chat("/ab rewards add video 1 After the Lights");
+  sim.chat("/ab bad start");
+  sim.chat("!a", "alice");
+  sim.chat("!b", "alice");
+  assert.equal(sim.points("alice"), 1);
+  sim.tip("alice", 10);
+  assert.equal(sim.points("alice"), 1);
+  sim.chat("!redeem 1", "alice");
+  assert.equal(sim.points("alice"), 0);
+  const submission = sim.notices.filter(entry => /After the Lights/.test(entry.message));
+  assert.ok(submission.every(entry => ["host", "alice"].includes(entry.to)));
+
+  sim.chat("/ab rewards approve 1", "bob");
+  assert.equal(JSON.parse(sim.store.get(REWARD_QUEUE)).requests[0].status, "pending");
+  sim.chat("/ab rewards approve 1");
+  sim.chat("!claims", "alice");
+  assert.equal(sim.notices.at(-1).to, "alice");
+  assert.match(sim.notices.at(-1).message, /awaiting delivery/);
+  sim.chat("!claims", "bob");
+  assert.doesNotMatch(sim.notices.at(-1).message, /After the Lights|alice/);
+
+  sim.chat("/ab rewards fulfill 1");
+  sim.chat("/ab rewards fulfill 1");
+  sim.chat("/ab rewards refund 1");
+  assert.equal(sim.points("alice"), 0);
+  assert.equal(JSON.parse(sim.store.get(REWARD_QUEUE)).requests[0].status, "fulfilled");
+  assert.equal(sim.notices.filter(entry => /marked reward #1 delivered/.test(entry.message)).length, 1);
+});
+
+test("approved media stays in the host queue and refund recovery is idempotent", () => {
+  const sim = coupleRoom();
+  sim.chat("/ab rewards add album 5 Green Room Album");
+  sim.chat("/ab points grant alice 10");
+  sim.chat("!redeem 1", "alice");
+  sim.chat("/ab rewards approve 1");
+  sim.chat("!redeem 1", "alice");
+  assert.equal(sim.points("alice"), 5);
+  sim.chat("/ab rewards pending");
+  assert.match(sim.notices.at(-1).message, /awaiting delivery/);
+  assert.equal(sim.notices.at(-1).to, "host");
+
+  sim.failWrites(REWARD_QUEUE, value => JSON.parse(value).operation === null);
+  sim.chat("/ab rewards refund 1");
+  assert.equal(sim.points("alice"), 10);
+  assert.equal(JSON.parse(sim.store.get(REWARD_QUEUE)).requests[0].status, "approved");
+  sim.failWrites(null);
+  sim.restart();
+  sim.chat("/ab rewards refund 1");
+  assert.equal(sim.points("alice"), 10);
+  assert.equal(JSON.parse(sim.store.get(REWARD_QUEUE)).requests[0].status, "refunded");
+});
+
+test("media shelf entries carry titles only and a removed entry keeps its request", () => {
+  const sim = coupleRoom();
+  sim.chat("/ab rewards add video 1 https://example.test/file");
+  sim.chat("!rewards", "alice");
+  assert.match(sim.notices.at(-1).message, /empty/);
+  sim.chat("/ab rewards add album 5 Green Room Album");
+  sim.chat("/ab points grant alice 5");
+  sim.chat("!redeem 1", "alice");
+  sim.chat("/ab rewards remove 1");
+  sim.chat("/ab rewards approve 1");
+  sim.chat("!claims", "alice");
+  assert.match(sim.notices.at(-1).message, /Green Room Album.*awaiting delivery/);
+});
+
+test("a saved tonight lineup starts the exact prompt, one at a time, and gives viewers only titles", () => {
+  const sim = coupleRoom();
+  sim.chat("/ab lineup add black-envelope 2", "alice");
+  assert.equal(coupleState(sim), null);
+  sim.chat("/ab lineup add envelope 2");
+  sim.chat("/ab lineup add break 4");
+  sim.chat("!lineup", "alice");
+  assert.equal(sim.notices.at(-1).to, "alice");
+  assert.match(sim.notices.at(-1).message, /The Black Envelope · Make Him Break/);
+  assert.doesNotMatch(sim.notices.at(-1).message, /prompt 2|dirty talk/);
+
+  sim.restart();
+  sim.chat("/ab lineup start");
+  assert.equal(coupleState(sim).game, "black-envelope");
+  assert.equal(coupleState(sim).index, 1);
+  assert.equal(coupleState(sim).lineup.length, 1);
+  sim.chat("/ab lineup start");
+  assert.equal(coupleState(sim).game, "black-envelope");
+  assert.equal(coupleState(sim).lineup.length, 1);
+  sim.chat("/ab couple stop");
+  sim.chat("/ab lineup start");
+  assert.equal(coupleState(sim).game, "make-him-break");
+  assert.equal(coupleState(sim).index, 3);
+  assert.equal(coupleState(sim).lineup.length, 0);
+});
+
+test("failed writes preserve queued rounds and a manual round leaves the queue in place", () => {
+  const sim = coupleRoom();
+  sim.chat("/ab lineup add said 3");
+  sim.failWrites("lbc_couple_round_v1");
+  sim.chat("/ab lineup start");
+  assert.equal(coupleState(sim).lineup.length, 1);
+  assert.equal(coupleOverlay(sim), undefined);
+
+  sim.failWrites(null);
+  sim.chat("/ab bad start");
+  assert.equal(coupleState(sim).lineup.length, 1);
+  sim.chat("/ab couple stop");
+  sim.chat("/ab lineup skip");
+  assert.equal(coupleState(sim).lineup.length, 0);
+});

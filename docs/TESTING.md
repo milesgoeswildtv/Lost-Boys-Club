@@ -8,7 +8,7 @@ node --test tests/simulator.test.cjs tests/preview.test.mjs
 
 The simulator runs the authored Shared Code and the original event tabs in a fresh JavaScript context per event. Room KV and the fake scheduler survive events. A simulated restart clears timers and runs App Start again. No broadcaster or real viewer data is used.
 
-The full suite passes 56 scenarios on Node v24.22.3. All ten Guess the Number regression cases failed on the earlier checkpoint, commit `4b75695`. The bundle verifier passed `node --check`.
+The full suite passes 62 scenarios on Node v24.22.3. All ten Guess the Number regression cases failed on the earlier checkpoint, commit `4b75695`. The bundle verifier passed `node --check`.
 
 Coverage includes all five games, interleaved submissions, repeated votes and timeout callbacks, late answers, host authorization, legacy overlap, a pre-upgrade round, a failing registered module, restart before and after timeout, scheduling and KV failure, joins, equal anonymous tips, and native panel output with and without a room goal. Winner-credit tests cover rejected profile writes across restart, failed cleanup after successful credit, failed profile reads, and a failed round read during a start command.
 
@@ -47,3 +47,7 @@ The relay alarm fixtures cover a rejected cursor, a changed feed URL, and an une
 ## Couple lineup verification
 
 The current suite plays all four new games through native handlers and checks archive defaults, restart recovery, vote locking, host-only reveals, multi-stage timers, hidden envelope prompts, and failed writes. Launch the private playtest and open **Overlay rehearsal** in another tab to follow prompt and result events. The native Chaturbate overlay still needs the Testbed rehearsal.
+
+## Media claims and lineup
+
+The 62-scenario suite checks free-play funding, private claims, host-only review, undelivered refunds after restart, retry protection, and retained requests after a shelf edit. Lineup cases check exact prompt selection, active-round protection, private prompt numbers, and a failed start preserving its queued slot. The browser rehearsal uses demo content and host fulfillment actions. Confirm platform behavior in Testbed before using these features in the live room.

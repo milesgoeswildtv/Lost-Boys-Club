@@ -12,6 +12,8 @@ Load the usual AFTERDARK scene. Keep the activity card away from the center of t
 
 The Games submenu uses `/ab 1` from the main menu and offers all four games. Use `/ab couple stop` to clear an active bit. The original arcade menu is available through the **Legacy arcade** setting. It defaults off.
 
+Queue up to eight exact prompts before the show with `/ab lineup add <bad|said|break|envelope> <1–6>`. Use `/ab lineup` to check the order, `/ab lineup start` to start the next queued round, and `/ab lineup skip` to remove the next slot. Viewers can use `!lineup` to see game names. Sealed prompts and host answers stay backstage until reveal.
+
 ## Accept the rehearsal
 
 - Verify the overlay shows each public prompt, available votes, countdown, handoff, and final result.

@@ -44,3 +44,22 @@ test("the sample night survives a restart and saves the games and Vault in brows
   assert.equal(restored.snapshot().vault, 3);
   assert.match(restored.snapshot().card.result, /A: 2 · B: 1/);
 });
+
+test("the demo shelf uses native requests and keeps each viewer's claims separate", () => {
+  const room = createRoom(native);
+  const album = room.snapshot().rewards.items.find(item => item.kind === "album");
+  room.send("host", "/ab points grant moth 5");
+  room.redeem(album.id);
+  assert.equal(room.snapshot().points, 0);
+  assert.equal(room.snapshot().rewards.requests[0].status, "pending");
+  room.select("rook");
+  assert.equal(room.snapshot().rewards.requests.length, 0);
+  room.select("host");
+  const id = room.snapshot().rewards.requests[0].id;
+  room.review("approve", id);
+  assert.equal(room.snapshot().rewards.requests[0].status, "approved");
+  room.review("fulfill", id);
+  assert.equal(room.snapshot().rewards.requests.length, 0);
+  room.select("moth");
+  assert.equal(room.snapshot().rewards.requests[0].status, "fulfilled");
+});

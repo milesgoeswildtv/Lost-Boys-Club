@@ -58,7 +58,7 @@ function renderQuick(state) {
   } else if (viewers.includes(state.role)) {
     addQuick("!points", () => send("!points"));
     addQuick("!rewards", () => send("!rewards"));
-    if (state.points >= 5) addQuick("Redeem 5 pts", () => send("!redeem 1"));
+    addQuick("!claims", () => send("!claims"));
   }
 }
 
@@ -88,6 +88,76 @@ function renderLog(state) {
   });
   log.replaceChildren(...list);
   log.scrollTop = log.scrollHeight;
+}
+
+function rewardButton(label, action, className = "secondary") {
+  const button = element("button", label, className);
+  button.type = "button";
+  button.addEventListener("click", () => showRoomChange(action));
+  return button;
+}
+
+function renderRewards(state, viewer) {
+  const operator = state.role === "host";
+  const { items, requests, enabled } = state.rewards;
+  byId("reward-balance").textContent = viewer ? state.points + " BROTHERHOOD POINTS" : "";
+  byId("reward-offers").replaceChildren(...items.map(item => {
+    const card = element("article", undefined, "reward-offer");
+    card.append(element("span", item.kindLabel, "reward-kind"),
+      element("strong", item.name), element("span", item.cost + " pts", "reward-price"));
+    if (viewer) {
+      const existing = item.kind !== "perk" && requests.some(request =>
+        Number(request.itemId) === Number(item.id) && request.name === item.name && request.kind === item.kind &&
+        ["reserving", "pending", "approved", "fulfilled"].includes(request.status));
+      const button = rewardButton(existing ? "Already requested" : "Request reward", () => room.redeem(Number(item.id)), "primary");
+      button.disabled = existing || !enabled || state.points < item.cost;
+      button.setAttribute("aria-label", (existing ? "Already requested " : "Request ") + item.name);
+      card.append(button);
+    }
+    return card;
+  }));
+  if (!items.length) byId("reward-offers").append(element("p", "The shelf is empty."));
+  byId("reward-requests").hidden = !operator && !viewer;
+  byId("requests-heading").textContent = operator ? "Fulfillment queue" : "Your claims";
+  byId("requests-empty").hidden = !!requests.length;
+  byId("requests-empty").textContent = operator ? "No requests need attention." : "No requests yet.";
+  byId("requests-list").replaceChildren(...requests.map(request => {
+    const line = element("li");
+    const copy = element("div", undefined, "request-copy");
+    const details = "#" + request.id + (operator ? " · " + request.user : "") +
+      " · " + request.cost + " pts · " + request.statusLabel;
+    copy.append(element("strong", request.name), element("span", details));
+    line.append(copy);
+    if (operator && ["pending", "approved"].includes(request.status)) {
+      const controls = element("div", undefined, "request-actions");
+      const actions = request.status === "pending"
+        ? [["Approve", "approve"], ["Decline and refund", "deny"]]
+        : [["Mark delivered", "fulfill"], ["Refund", "refund"]];
+      for (const [label, command] of actions) {
+        const button = rewardButton(label, () => room.review(command, Number(request.id)));
+        button.setAttribute("aria-label", label + " request " + request.id);
+        controls.append(button);
+      }
+      line.append(controls);
+    }
+    return line;
+  }));
+}
+
+for (const game of games) byId("lineup-game").append(new Option(game.title, game.id));
+for (let i = 1; i <= 6; i++) byId("lineup-prompt").append(new Option(String(i), String(i)));
+
+function renderLineup(state) {
+  const operator = state.role === "host";
+  const count = state.lineup.length;
+  byId("lineup-count").textContent = count ? count + (count === 1 ? " ROUND QUEUED" : " ROUNDS QUEUED") : "";
+  byId("lineup-empty").hidden = count > 0;
+  byId("lineup-empty").textContent = operator ? "Choose a game and prompt number to set up your next round." : "The hosts are picking the next round.";
+  byId("lineup-list").replaceChildren(...state.lineup.map(entry =>
+    element("li", entry.title + (operator ? " · Prompt " + entry.number : ""))));
+  byId("lineup-form").hidden = !operator;
+  byId("lineup-actions").hidden = !operator || !count;
+  byId("lineup-start").disabled = Boolean(state.live);
 }
 
 function renderClock(live) {
@@ -133,6 +203,8 @@ function render() {
     : "Start a game to see its broadcast card.";
   renderLog(state);
   renderQuick(state);
+  renderRewards(state, viewer);
+  renderLineup(state);
 
   byId("vault-meter").replaceChildren(...Array.from({ length: state.vaultTarget }, (_, index) =>
     element("i", undefined, index < state.vault ? "filled" : "")));
@@ -193,6 +265,12 @@ byId("grant").addEventListener("click", () => {
 });
 byId("leave").addEventListener("click", () => showRoomChange(() => room.leave(byId("role").value), true));
 byId("sample").addEventListener("click", () => showRoomChange(() => room.sampleNight(), true));
+byId("lineup-form").addEventListener("submit", event => {
+  event.preventDefault();
+  showRoomChange(() => room.lineup("add", byId("lineup-game").value, Number(byId("lineup-prompt").value)));
+});
+byId("lineup-start").addEventListener("click", () => showRoomChange(() => room.lineup("start"), true));
+byId("lineup-skip").addEventListener("click", () => showRoomChange(() => room.lineup("skip")));
 byId("close-vote").addEventListener("click", () => showRoomChange(() => room.control("close")));
 byId("next-cue").addEventListener("click", () => showRoomChange(() => room.control("next")));
 byId("lock-a").addEventListener("click", () => showRoomChange(() => room.lock(byId("role").value, "a")));

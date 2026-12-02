@@ -103,3 +103,26 @@ footer{color:var(--muted);padding:25px 0;font-size:12px}
 .hero.has-result .status,#vault-state{border-color:#527317}
 .hero.has-result p,.passport-stats{color:var(--green)}
 .host-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.rewards-card{padding:15px}
+.reward-offers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.reward-offer{border:1px solid var(--border);background:#161217;border-radius:6px;padding:11px;display:grid;gap:6px}
+.reward-kind{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--pink)}
+.reward-offer strong{font-size:14px;overflow-wrap:anywhere}
+.reward-price{font:500 12px var(--mono);color:var(--green)}
+.reward-offer button{margin-top:4px;justify-self:start;font-size:12px}
+#reward-requests h3{margin:16px 0 6px;font:700 22px var(--heading)}
+#requests-list{list-style:none;padding:0;margin:6px 0 0}
+#requests-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}
+.request-copy{display:grid;gap:3px}
+.request-copy span{color:var(--muted);font:500 11px var(--mono)}
+.request-actions{display:flex;flex-wrap:wrap;gap:6px}
+.request-actions button{font-size:11px;padding:6px 9px}
+@media(max-width:760px){#rewards{order:6}.control-section{order:7}.reward-offers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lineup-card{padding:15px}
+#lineup-list{margin:0;padding:0 0 0 1.4em}
+#lineup-list li{padding:3px 0;color:var(--text)}
+#lineup-form{margin-top:12px;display:flex;align-items:end;flex-wrap:wrap;gap:8px}
+#lineup-form label{display:grid;gap:3px;color:var(--muted);font:500 11px var(--mono)}
+#lineup-form select{min-height:35px;padding:5px 7px}
+#lineup-actions{margin-top:9px}
+@media(max-width:760px){#lineup{order:6}#rewards{order:7}.control-section{order:8}}

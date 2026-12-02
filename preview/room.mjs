@@ -35,7 +35,7 @@ export function createRoom(native, { storage, clock = Date.now } = {}) {
   }
 
   const scripts = Object.fromEntries(Object.entries(native.handlers).map(([name, script]) => [
-    name, new Function("$kv", "$room", "$callback", "$message", "$user", "$tip", "$settings", "$overlay", "Date", native.shared + "\n" + script)
+    name, new Function("$kv", "$room", "$callback", "$message", "$user", "$tip", "$settings", "$overlay", "Date", native.shared + "\n" + script + "\nreturn LBC;")
   ]));
   class ClockDate extends Date {
     constructor(...args) { super(...(args.length ? args : [now()])); }
@@ -61,7 +61,7 @@ export function createRoom(native, { storage, clock = Date.now } = {}) {
 
   function run(event, { role = "host", message = "", label = "", tokens = 0 } = {}) {
     const before = getRound();
-    scripts[event](kv, sdkRoom, {
+    const app = scripts[event](kv, sdkRoom, {
       label,
       create(key, seconds, repeat = false) { data.timers[key] = { at: now() + seconds * 1000, seconds, repeat }; },
       cancel(key) { delete data.timers[key]; }
@@ -76,12 +76,13 @@ export function createRoom(native, { storage, clock = Date.now } = {}) {
         data.vault = Math.min(vaultTarget, data.vault + 1);
       }
     }
+    return app;
   }
 
-  function send(role, message) {
+  function send(role, message, { silent = false } = {}) {
     message = message.trim().slice(0, 400);
     if (!message || !roles.includes(role)) return;
-    add(message, { actor: roleName(role), kind: "chat" });
+    if (!silent) add(message, { actor: roleName(role), kind: "chat" });
     run("chat_message", { role, message });
     persist();
   }
@@ -121,12 +122,12 @@ export function createRoom(native, { storage, clock = Date.now } = {}) {
   }
 
   function snapshot() {
-    run("broadcast_panel_update", { role: data.selected });
+    const app = run("broadcast_panel_update", { role: data.selected });
     const profile = data.book[data.selected] || newProfile();
     const card = data.card;
     const live = card?.active ? { ...card, seconds: card.endsAt ? Math.max(0, card.endsAt - Math.floor(now() / 1000)) : undefined } : null;
     return {
-      live, card, panel, role: data.selected, vault: data.vault, vaultTarget,
+      live, card, panel, lineup: app.coupleGames.lineup(), rewards: app.rewards.claimView(data.selected, data.selected === "host"), role: data.selected, vault: data.vault, vaultTarget,
       ownLock: data.locks[data.selected] || "",
       bothLocked: Boolean(data.locks.host && data.locks.cohost),
       points: JSON.parse(data.kv["lbc_ab_rewards_user_" + data.selected] || "{}").balance || 0,
@@ -154,10 +155,36 @@ export function createRoom(native, { storage, clock = Date.now } = {}) {
     add("Room open. Choose a game or run sample night.");
     persist();
   }
+  if (!data.mediaShelfSeeded) {
+    run("chat_message", { message: "/ab rewards add video 8 After the Lights (demo)" });
+    run("chat_message", { message: "/ab rewards add album 5 Green Room Album (demo)" });
+    data.mediaShelfSeeded = true;
+    persist();
+  }
   pump();
 
   return {
     snapshot, send, advance, pump, restart, launch, sampleNight,
+    lineup(action, game, number) {
+      if (data.selected !== "host") return;
+      if (action === "add") {
+        const definition = games.find(item => item.id === game);
+        if (!definition || !Number.isInteger(number)) return;
+        send("host", "/ab lineup add " + definition.alias + " " + number, { silent: true });
+      } else if (["start", "skip", "clear"].includes(action)) {
+        send("host", "/ab lineup " + action, { silent: true });
+      }
+    },
+    redeem(id) {
+      if (viewers.includes(data.selected) && Number.isSafeInteger(id)) {
+        send(data.selected, "!redeem " + id, { silent: true });
+      }
+    },
+    review(action, id) {
+      if (data.selected === "host" && ["approve", "deny", "fulfill", "refund"].includes(action) && Number.isSafeInteger(id)) {
+        send("host", "/ab rewards " + action + " " + id, { silent: true });
+      }
+    },
     control(action) { send("host", "/ab couple " + action); },
     lock(role, choice) {
       if (!["host", "cohost"].includes(role) || !["a", "b"].includes(choice)) return;

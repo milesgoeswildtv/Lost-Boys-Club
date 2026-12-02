@@ -1,5 +1,11 @@
 # Changelog
 
+## Media rewards and tonight’s lineup
+
+- Added video and photo-album offers, private viewer claim status, and a host queue for approvals, delivery tracking, and refundable undelivered requests.
+- Added a saved lineup for exact prompt numbers with owner-only start and skip controls.
+- Added both flows to the private browser playtest with simulated media offers.
+
 ## AFTERHOURS couple lineup
 
 - Replaced the default arcade menu and browser game floor with Bad Influence, He Said / He Said, Make Him Break, and The Black Envelope.

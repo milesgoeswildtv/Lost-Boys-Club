@@ -24,6 +24,8 @@ done
 
 Run `node preview/server.mjs` and open port 3000. The preview runs Bad Influence, He Said / He Said, Make Him Break, and The Black Envelope through the Chaturbate scripts. **Run sample night** plays a three-viewer vote and restarts the simulated app. Open **Overlay rehearsal** in a second tab to see the broadcast card change as you play. The Vault and Passport save in the current browser.
 
+The **Reward shelf** lets simulated viewers request demo videos or albums with Brotherhood Points. Switch to **Host A** to review the claim, mark delivery, or refund it. **Tonight’s lineup** lets Host A queue exact prompts before starting them. [Loyalty and fulfillment](docs/GOALS_AND_REWARDS.md)
+
 [Couple game questions and host cues](docs/COUPLE_GAME_QUESTIONS.md)
 
 ## Testbed deployment

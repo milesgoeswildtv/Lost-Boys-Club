@@ -2,7 +2,7 @@
 
 ## One progression economy
 
-There is one spendable balance: **Loyalty Points**. There is no separate XP, reputation, rank, mission, streak, team-score, Vault, or Hall-of-Fame progression.
+**Brotherhood Points** are the spendable balance in the native app. The browser playtest uses separate local XP and Passport stamps to show progression. Only Brotherhood Points pay for reward claims.
 
 Points are engagement rewards only. They have no cash value, cannot be purchased, and do not improve game odds or grant paid-entry access. Tips never award loyalty points.
 
@@ -12,8 +12,8 @@ Points are engagement rewards only. They have no cash value, cannot be purchased
 |---|---:|
 | Verified room viewing | 1 per complete 5 minutes |
 | Meaningful chat engagement | 1, no more than once per 10 minutes |
-| Successful game participation | 1 (existing game award) |
-| Successful game win | +5 bonus (existing game award) |
+| Valid entry in a couple game | 1 per viewer per round |
+| Winning a legacy arcade game with a points prize | +5 bonus |
 | First room visit of a UTC day | 2 |
 
 Chat engagement ignores commands and very short messages. Duplicate/replayed game awards remain protected by their existing award IDs. Viewing time is measured from room-enter to room-exit events; sessions are capped at 24 hours. Sessions are not carried across an app restart, because continued presence cannot be verified after restart.
@@ -25,23 +25,30 @@ The earning values are configurable constants in the unified loyalty module.
 - `!points` — current loyalty balance.
 - `!rewards` — reward catalogue.
 - `!redeem 1` — request a catalogue reward.
+- `!claims` — privately check your latest requests and delivery status.
 - `!profile` — balance, earned points, games played, wins, and VIP tier.
 - `!vip` — your permanent room VIP tier and lifetime room-tip total.
 - `!leaderboard wins|games|points` — top-five records.
 
 ### Broadcaster reward controls
 
-- `/ab rewards add 100 Reward name`
+- `/ab rewards add video 25 After the Lights`
+- `/ab rewards add album 15 Green Room Album`
+- `/ab rewards add 100 Reward name` — add a regular perk.
 - `/ab rewards remove 1`
 - `/ab rewards list`
 - `/ab rewards pending`
 - `/ab rewards approve 1`
 - `/ab rewards deny 1` — denial refunds the requested points.
+- `/ab rewards fulfill 1` — mark an approved video or album request delivered after you arrange delivery.
+- `/ab rewards refund 1` — return points for an approved media request that hasn’t been delivered.
 - `/ab points grant username 10` — manual loyalty bonus.
 - `/ab admin` — control dashboard.
 - `/ab admin vip` — VIP summary.
 
 Each viewer may have up to the configured number of pending requests (three by default). The room retains 50 requests and preserves open requests ahead of closed history. If storage fails, the pending debit or refund can be retried. Approval records broadcaster fulfillment as due.
+
+The media shelf stores titles, prices, and claim status. It keeps approved media requests in the host queue until you mark them delivered or issue a refund. Chaturbate V2 apps cannot grant access to Chaturbate photos or videos. Pick a private delivery method supported by your media host before listing a real reward. The playtest uses demo titles and simulated fulfillment. [Chaturbate V2 app capabilities](https://devportal.cb.dev/wiki/introduction)
 
 ## Permanent room VIP
 

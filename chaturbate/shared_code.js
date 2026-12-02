@@ -904,7 +904,66 @@ var LBC = (function () {
       "Guess the Number win", "win:guess:" + roundId + ":" + player, "lastGuessWin");
   }
 
-  function showCatalog(){var a=catalog();LBC.notice(a.length?"🖤 BROTHERHOOD REWARDS\n"+a.map(function(x){return "#"+x.id+" · "+x.cost+" pts — "+x.name;}).join("\n")+"\nRedeem with !redeem <number>. Points are earned by free game participation.":"Rewards shelf empty. Broadcaster: /ab rewards add 100 Reward name.");}
+  function rewardKind(record) {
+    return record.kind === "video" || record.kind === "album" ? record.kind : "perk";
+  }
+
+  function kindLabel(record) {
+    var kind = rewardKind(record);
+    return kind === "video" ? "Video" : kind === "album" ? "Photo album" : "Perk";
+  }
+
+  function statusLabel(status) {
+    return ({
+      reserving: "Processing", pending: "Awaiting review", approved: "Approved · awaiting delivery",
+      fulfilled: "Delivered", denied: "Declined · points returned", refunded: "Refunded"
+    })[status] || status;
+  }
+
+  function isOpen(request) {
+    return request.status === "pending" || request.status === "reserving" ||
+      (request.status === "approved" && rewardKind(request) !== "perk");
+  }
+
+  function showCatalog(username) {
+    var items = catalog();
+    var title = items.length ? "🖤 BROTHERHOOD REWARD SHELF\n" + items.map(function (item) {
+      return "#" + item.id + " · " + kindLabel(item) + " · " + item.cost + " pts · " + item.name;
+    }).join("\n") + "\nUse !redeem <number> to request a reward. Check progress with !claims."
+      : "The reward shelf is empty.";
+    LBC.notice(title, { toUsername: clean(username) });
+  }
+
+  function changeCatalog(action, value, name, kind, username) {
+    var items;
+    try { items = catalog(true); } catch (err) { queueFailure(username); return; }
+    if (action === "add") {
+      var label = String(name).replace(/\s+/g, " ").trim();
+      if (kind !== "perk" && /(?:https?:|www\.|[<>]|\/)/i.test(label)) {
+        LBC.notice("Use a title for the shelf. Delivery details stay with the host.", { toUsername: clean(username) });
+        return;
+      }
+      if (items.length >= 12) {
+        LBC.notice("Rewards shelf is full (12 items).", { toUsername: clean(username) });
+        return;
+      }
+      var id = items.reduce(function (max, item) { return Math.max(max, Number(item.id) || 0); }, 0) + 1;
+      items.push({ id: id, cost: value, name: label, kind: kind });
+      if (write(CAT, items) === true) {
+        LBC.notice("Added reward #" + id + " · " + kindLabel(items[items.length - 1]) + " · " + label + " · " + value + " pts.",
+          { toUsername: clean(username) });
+      } else queueFailure(username);
+      return;
+    }
+
+    var remaining = items.filter(function (item) { return Number(item.id) !== value; });
+    if (remaining.length === items.length) {
+      LBC.notice("Reward not found.", { toUsername: clean(username) });
+    } else if (write(CAT, remaining) === true) {
+      LBC.notice("Reward #" + value + " removed. Existing requests are still in the queue.", { toUsername: clean(username) });
+    } else queueFailure(username);
+  }
+
   function readQueue() {
     var saved = JSON.parse(LBC.runtime.kvRead(REQ, "[]"));
     if (Array.isArray(saved)) {
@@ -939,14 +998,23 @@ var LBC = (function () {
     }
   }
 
-  function announceReview(request, approved) {
-    LBC.notice(approved
-      ? "Approved #" + request.id + ": " + request.user + " — " + request.name + ". Broadcaster fulfillment is now due."
-      : "Denied #" + request.id + "; " + request.cost + " points refunded to " + request.user + ".");
-    LBC.notice(approved
-      ? "Your reward request #" + request.id + " was approved: " + request.name + "."
-      : "Your reward request #" + request.id + " was declined; points refunded.",
-      { toUsername: request.user });
+  function announceReview(request, status) {
+    var media = rewardKind(request) !== "perk";
+    var hostMessage;
+    var viewerMessage;
+    if (status === "approved") {
+      hostMessage = "Approved #" + request.id + ": " + request.user + " — " + request.name + ". Broadcaster fulfillment is now due.";
+      viewerMessage = "Your reward request #" + request.id + " was approved: " + request.name + ". The hosts will arrange delivery.";
+    } else if (status === "fulfilled") {
+      hostMessage = "Request #" + request.id + " marked delivered.";
+      viewerMessage = "The host marked reward #" + request.id + " delivered: " + request.name + ".";
+    } else {
+      hostMessage = (status === "denied" ? "Denied" : "Refunded") + " #" + request.id + "; " + request.cost + " points returned to " + request.user + ".";
+      viewerMessage = "Your reward request #" + request.id + (status === "denied" ? " was declined; points refunded." : " was refunded. Your points were returned.");
+    }
+    if (media) LBC.operatorNotice(hostMessage);
+    else LBC.notice(hostMessage);
+    LBC.notice(viewerMessage, { toUsername: request.user });
   }
 
   function applyRedemption(request, kind) {
@@ -966,7 +1034,7 @@ var LBC = (function () {
     profile.history.unshift({
       kind: reserve ? "reserved" : "refund",
       points: cost,
-      reason: "Request #" + request.id + (reserve ? "" : " denied"),
+      reason: "Request #" + request.id + (reserve ? "" : " refunded"),
       at: Date.now()
     });
     profile.history = profile.history.slice(0, 8);
@@ -980,7 +1048,7 @@ var LBC = (function () {
 
     var request = requestById(queue, operation.id);
     var reserve = operation.kind === "reserve";
-    var expectedStatus = reserve ? "reserving" : "pending";
+    var expectedStatus = reserve ? "reserving" : (operation.fromStatus || "pending");
     if (!request || (!reserve && operation.kind !== "refund") || request.status !== expectedStatus) return false;
 
     try {
@@ -988,7 +1056,7 @@ var LBC = (function () {
     } catch (err) {
       return false;
     }
-    request.status = reserve ? "pending" : "denied";
+    request.status = reserve ? "pending" : expectedStatus === "approved" ? "refunded" : "denied";
     queue.operation = null;
     if (write(REQ, queue) !== true) {
       request.status = expectedStatus;
@@ -1000,9 +1068,11 @@ var LBC = (function () {
     if (reserve) {
       LBC.notice("Reward request #" + request.id + " submitted: " + request.name + ". The broadcaster will review it.",
         { toUsername: request.user });
-      LBC.notice(request.user + " requested reward #" + request.id + ": " + request.name + " (" + request.cost + " points).");
+      var submission = request.user + " requested reward #" + request.id + ": " + request.name + " (" + request.cost + " points).";
+      if (rewardKind(request) === "perk") LBC.notice(submission);
+      else LBC.operatorNotice(submission);
     } else {
-      announceReview(request, false);
+      announceReview(request, request.status);
     }
     return true;
   }
@@ -1028,7 +1098,7 @@ var LBC = (function () {
   }
 
   function beginRedemption(queue, request, kind, username) {
-    queue.operation = { id: request.id, kind: kind };
+    queue.operation = { id: request.id, kind: kind, fromStatus: request.status };
     if (write(REQ, queue) !== true) {
       queueFailure(username);
       return;
@@ -1036,21 +1106,26 @@ var LBC = (function () {
     finishForCommand(queue, username);
   }
 
-  function review(id, approve, username) {
+  function review(id, action, username) {
     var queue = queueForCommand(username);
     if (!queue || !finishForCommand(queue, username)) return;
     var request = requestById(queue, id);
-    if (!request || request.status !== "pending") {
-      LBC.notice("Pending reward request not found or ID is ambiguous.", { toUsername: clean(username) });
+    var expectsPending = action === "approve" || action === "deny";
+    if (!request || request.status !== (expectsPending ? "pending" : "approved") ||
+        (!expectsPending && rewardKind(request) === "perk")) {
+      LBC.notice(expectsPending ? "Pending reward request not found or ID is ambiguous." :
+        "Only an approved, undelivered media reward can use that action.", { toUsername: clean(username) });
       return;
     }
-    if (approve) {
-      request.status = "approved";
-      if (write(REQ, queue) === true) announceReview(request, true);
-      else queueFailure(username);
+    if (action === "deny" || action === "refund") {
+      beginRedemption(queue, request, "refund", username);
       return;
     }
-    beginRedemption(queue, request, "refund", username);
+    var status = action === "approve" ? "approved" : "fulfilled";
+    request.status = status;
+    if (action === "fulfill") request.fulfilledAt = Date.now();
+    if (write(REQ, queue) === true) announceReview(request, status);
+    else queueFailure(username);
   }
 
   function redeem(user, itemId) {
@@ -1079,8 +1154,16 @@ var LBC = (function () {
       LBC.notice("That reward is not available.", { toUsername: name });
       return;
     }
-    var pending = queue.requests.filter(function (request) { return request.status === "pending"; });
+    var pending = queue.requests.filter(isOpen);
     var player = name.toLowerCase();
+    var kind = rewardKind(item);
+    if (kind !== "perk" && queue.requests.some(function (request) {
+      return clean(request.user).toLowerCase() === player && Number(request.itemId) === itemId &&
+        request.name === item.name && rewardKind(request) === kind && (isOpen(request) || request.status === "fulfilled");
+    })) {
+      LBC.notice("You already have a request for that reward. Check !claims.", { toUsername: name });
+      return;
+    }
     var maxPending = Math.max(1, Math.min(10, Math.floor(Number(LBC.getSetting("rewardMaxPendingRequests", 3)) || 3)));
     if (pending.filter(function (request) { return clean(request.user).toLowerCase() === player; }).length >= maxPending) {
       LBC.notice("Pending request limit reached (" + maxPending + ").", { toUsername: name });
@@ -1097,12 +1180,12 @@ var LBC = (function () {
 
     // Keep every open request and use any remaining slots for recent history.
     var closedSlots = MAX_REQUESTS - pending.length - 1;
-    var history = queue.requests.filter(function (request) { return request.status !== "pending"; });
+    var history = queue.requests.filter(function (request) { return !isOpen(request); });
     var keep = pending.concat(closedSlots ? history.slice(-closedSlots) : []);
     queue.requests = queue.requests.filter(function (request) { return keep.indexOf(request) !== -1; });
 
     var request = {
-      id: queue.nextId++, user: name, itemId: itemId, name: item.name,
+      id: queue.nextId++, user: name, itemId: itemId, name: item.name, kind: kind,
       cost: cost, status: "reserving", at: Date.now()
     };
     queue.requests.push(request);
@@ -1112,15 +1195,49 @@ var LBC = (function () {
   function showPending(username) {
     var queue = queueForCommand(username);
     if (!queue || !finishForCommand(queue, username)) return;
-    var pending = queue.requests.filter(function (request) { return request.status === "pending"; });
+    var pending = queue.requests.filter(isOpen);
     LBC.notice(pending.length ? "PENDING REWARDS\n" + pending.map(function (request) {
-      return "#" + request.id + " " + request.user + " — " + request.name + " (" + request.cost + " pts)";
-    }).join("\n") : "No pending reward requests.");
+      return "#" + request.id + " " + request.user + " — " + request.name + " (" + request.cost + " pts) · " + statusLabel(request.status);
+    }).join("\n") : "No pending reward requests.", { toUsername: clean(username) });
+  }
+
+  function requestViews(username, operator) {
+    var queue = readQueue();
+    var key = clean(username).toLowerCase();
+    var requests = queue.requests.filter(function (request) {
+      return operator ? isOpen(request) : key && clean(request.user).toLowerCase() === key;
+    }).map(function (request) {
+      return {
+        id: request.id, itemId: request.itemId, user: operator ? request.user : undefined, name: request.name,
+        cost: request.cost, kind: rewardKind(request), status: request.status,
+        statusLabel: statusLabel(request.status)
+      };
+    });
+    return requests.reverse();
+  }
+
+  function claimView(username, operator) {
+    return {
+      enabled: LBC.getSetting("rewardRedemptionEnabled", true) !== false,
+      requests: requestViews(username, operator),
+      items: catalog(true).map(function (item) {
+        return { id: item.id, name: item.name, cost: item.cost, kind: rewardKind(item), kindLabel: kindLabel(item) };
+      })
+    };
+  }
+
+  function showClaims(username) {
+    try {
+      var claims = requestViews(username, false).slice(0, 8);
+      LBC.notice(claims.length ? "YOUR REWARD CLAIMS\n" + claims.map(function (request) {
+        return "#" + request.id + " · " + request.name + " · " + request.statusLabel;
+      }).join("\n") : "You have no recent reward claims.", { toUsername: clean(username) });
+    } catch (err) { queueFailure(username); }
   }
 
   function pendingCount() {
     try {
-      return readQueue().requests.filter(function (request) { return request.status === "pending"; }).length;
+      return readQueue().requests.filter(isOpen).length;
     } catch (err) {
       return null;
     }
@@ -1130,15 +1247,45 @@ var LBC = (function () {
   LBC.onRewardsCallback = function (label) {
     if (label === RECOVERY) recoverRewards();
   };
-  LBC.rewards={version:"1.2",award:award,awardAfterHoursWin:awardAfterHoursWin,awardGuessWin:awardGuessWin,pendingCount:pendingCount,balance:function(name){var p=getUser(name);return p?p.balance:0;}};
-  LBC.handleRewardsCommand=function(raw,user,isOwner){var body=String(raw||"").trim(),low=body.toLowerCase(),m;if(low==="!points"){var p=getUser(user);if(p)LBC.notice(p.username+" · "+p.balance+" BROTHERHOOD POINTS\nEarned: "+p.earned+" · Redeemed: "+p.spent+"\nPoints cannot be purchased or earned by tipping.",{toUsername:p.username});return;}if(low==="!rewards"){if(LBC.getSetting("rewardRedemptionEnabled",true)===false){LBC.notice("Reward redemptions are currently disabled.",{toUsername:user});return;}showCatalog();return;}if((m=body.match(/^!redeem\s+([1-9][0-9]{0,3})$/i))){if(LBC.getSetting("rewardRedemptionEnabled",true)===false){LBC.notice("Reward redemptions are currently disabled.",{toUsername:user});return;}redeem(user,Number(m[1]));return;}if(!isOwner||(low.indexOf("/ab rewards")!==0&&low.indexOf("/ab points")!==0))return;
-    if((m=body.match(/^\/ab rewards add\s+([1-9][0-9]{0,5})\s+(.{2,60})$/i))){var a=catalog();if(a.length>=12){LBC.notice("Rewards shelf is full (12 items).");return;}var id=a.reduce(function(max,x){return Math.max(max,Number(x.id)||0);},0)+1;var name=String(m[2]).replace(/[\r\n\t]/g," ").replace(/\s+/g," ").trim().slice(0,60);a.push({id:id,cost:Number(m[1]),name:name});write(CAT,a);LBC.notice("Added reward #"+id+": "+name+" · "+m[1]+" points.");return;}
-    if((m=low.match(/^\/ab rewards remove\s+([1-9][0-9]{0,3})$/))){var rid=Number(m[1]),old=catalog(),next=old.filter(function(x){return Number(x.id)!==rid;});if(next.length===old.length){LBC.notice("Reward not found.");return;}write(CAT,next);LBC.notice("Reward #"+rid+" removed.");return;}
-    if((m=low.match(/^\/ab rewards (approve|deny)\s+([1-9][0-9]{0,15})$/))){review(Number(m[2]),m[1]==="approve",user);return;}
-    if(low==="/ab rewards pending"){showPending(user);return;}
-    if(low==="/ab rewards"||low==="/ab rewards list"){showCatalog();return;}
-    if((m=body.match(/^\/ab points grant\s+([A-Za-z0-9_-]{1,25})\s+([1-9][0-9]{0,2})$/i))){if(award(m[1],Number(m[2]),"Broadcaster bonus","admin:"+Date.now()+":"+Math.random()))LBC.notice("Granted "+m[2]+" points to "+clean(m[1])+".");return;}
-    LBC.notice("REWARDS: /ab rewards add 100 Reward name · remove 1 · pending · approve 1 · deny 1 · list. POINTS: /ab points grant username 10. VIEWERS: !points · !rewards · !redeem 1.");
+  LBC.rewards={version:"1.3",award:award,awardAfterHoursWin:awardAfterHoursWin,awardGuessWin:awardGuessWin,pendingCount:pendingCount,claimView:claimView,balance:function(name){var p=getUser(name);return p?p.balance:0;}};
+  LBC.handleRewardsCommand = function (raw, user, isOwner) {
+    var body = String(raw || "").trim();
+    var low = body.toLowerCase();
+    if (low === "!points") {
+      var profile = getUser(user);
+      if (profile) LBC.notice(profile.username + " · " + profile.balance + " BROTHERHOOD POINTS\nEarned: " + profile.earned +
+        " · Redeemed: " + profile.spent + "\nPoints have no cash value. Earn them by playing and participating.",
+        { toUsername: profile.username });
+      return;
+    }
+    if (low === "!claims") { showClaims(user); return; }
+    var match = body.match(/^!redeem\s+([1-9][0-9]{0,3})$/i);
+    if (low === "!rewards" || match) {
+      if (LBC.getSetting("rewardRedemptionEnabled", true) === false) {
+        LBC.notice("Reward redemptions are currently disabled.", { toUsername: clean(user) });
+      } else if (match) redeem(user, Number(match[1]));
+      else showCatalog(user);
+      return;
+    }
+    if (!isOwner || (low.indexOf("/ab rewards") !== 0 && low.indexOf("/ab points") !== 0)) return;
+
+    match = body.match(/^\/ab rewards add(?:\s+(video|album|perk))?\s+([1-9][0-9]{0,5})\s+(.{2,60})$/i);
+    if (match) { changeCatalog("add", Number(match[2]), match[3], (match[1] || "perk").toLowerCase(), user); return; }
+    match = low.match(/^\/ab rewards remove\s+([1-9][0-9]{0,3})$/);
+    if (match) { changeCatalog("remove", Number(match[1]), "", "", user); return; }
+    match = low.match(/^\/ab rewards (approve|deny|fulfill|refund)\s+([1-9][0-9]{0,15})$/);
+    if (match) { review(Number(match[2]), match[1], user); return; }
+    if (low === "/ab rewards pending") { showPending(user); return; }
+    if (low === "/ab rewards" || low === "/ab rewards list") { showCatalog(user); return; }
+    match = body.match(/^\/ab points grant\s+([A-Za-z0-9_-]{1,25})\s+([1-9][0-9]{0,2})$/i);
+    if (match) {
+      if (award(match[1], Number(match[2]), "Broadcaster bonus", "admin:" + Date.now() + ":" + Math.random())) {
+        LBC.notice("Granted " + match[2] + " points to " + clean(match[1]) + ".", { toUsername: clean(user) });
+      }
+      return;
+    }
+    LBC.notice("REWARDS · add video 25 Title · add album 15 Title · pending · approve · deny · fulfill · refund. VIEWERS · !points · !rewards · !redeem 1 · !claims.",
+      { toUsername: clean(user) });
   };
 }());
 
@@ -3690,7 +3837,7 @@ var LBC = (function () {
       var baseGame = readJson("lbc_v1_game", {});
       if (LBC.getSetting("legacyArcadeEnabled", false) !== true) {
         say("AFTERHOURS · COUPLE GAMES" + (activeGame ? "\nActive: " + activeGame.name : "") +
-          "\n1. Bad Influence\n2. He Said / He Said\n3. Make Him Break\n4. The Black Envelope\n5. Stop current round\n0. Main menu");
+          "\n1. Bad Influence\n2. He Said / He Said\n3. Make Him Break\n4. The Black Envelope\n5. Stop current round\n6. Tonight's lineup\n0. Main menu");
         return;
       }
       say("GAMES" + (activeGame && activeGame.active ? "\nActive: " + activeGame.name : baseGame && baseGame.active ? "\nActive: Guess the Number" : "\nNo game running") +
@@ -3789,7 +3936,8 @@ var LBC = (function () {
           say("There is no active game to stop.");
           return {handled:true};
         }
-        say("Choose a couple game from 1–4, or 5 to stop.");
+        if (number === 6) return {handled:true,command:"/ab lineup"};
+        say("Choose a couple game from 1–4, 5 to stop, or 6 for the lineup.");
         return {handled:true};
       }
       var gameCommands = {1:"/ab codebreaker start",2:"/ab scramble start",3:"/ab wyr start",4:"/ab position start",5:"/ab charades start",6:"/ab start",7:"/ab story start",8:"/ab dare start",9:"/ab caption start",10:"/ab higher start",11:"/ab trivia start"};
@@ -5372,7 +5520,7 @@ var LBC = (function () {
     else if (!label || label === RECOVER) { schedule(round); publish(round, false); }
   }
 
-  function start(previous, id, number) {
+  function start(previous, id, number, useLineup) {
     var deck = decks[id];
     var active = LBC.gameLibrary.active();
     if (active) { LBC.operatorNotice(active.name + " is already running. Stop it before starting another round."); return; }
@@ -5388,7 +5536,8 @@ var LBC = (function () {
       id: idStamp, game: id, index: index, cursors: cursor, step: 0,
       active: true, phase: id === "black-envelope" ? "clues" : "vote",
       endsAt: now() + (id === "black-envelope" ? 45 : 30),
-      clues: 1, entered: {}, ballots: {}
+      clues: 1, entered: {}, ballots: {},
+      lineup: readLineup(previous).slice(useLineup ? 1 : 0)
     };
     if (!save(round)) { LBC.operatorNotice("The round could not be saved. Try again."); return; }
     schedule(round);
@@ -5430,15 +5579,61 @@ var LBC = (function () {
     } else LBC.operatorNotice("That action is unavailable in this phase. Use !game to check the current round.");
   }
 
+  function readLineup(round) {
+    return round && Array.isArray(round.lineup) ? round.lineup : [];
+  }
+
+  function lineupView(round) {
+    return readLineup(round).map(function (entry) {
+      return { id: entry.id, number: entry.number, title: decks[entry.id].name };
+    });
+  }
+
+  function lineupCommand(round, action, alias, number) {
+    var queue = readLineup(round).slice();
+    if (!action) {
+      LBC.operatorNotice(queue.length ? "TONIGHT'S LINEUP\n" + lineupView(round).map(function (entry, i) {
+        return (i + 1) + ". " + entry.title + " · prompt " + entry.number;
+      }).join("\n") + "\n/ab lineup start · skip · clear" :
+        "The lineup is empty. Add a prompt with /ab lineup add bad|said|break|envelope <1–6>.");
+      return;
+    }
+    if (action === "start") {
+      if (!queue.length) LBC.operatorNotice("The lineup is empty.");
+      else start(round, queue[0].id, queue[0].number, true);
+      return;
+    }
+    if (action === "add") {
+      var id = order.find(function (key) { return decks[key].alias === alias; });
+      var pick = Number(number);
+      if (!id || !Number.isInteger(pick) || pick < 1 || pick > decks[id].rounds.length) {
+        LBC.operatorNotice("Pick bad, said, break, or envelope and a prompt from 1–6.");
+        return;
+      }
+      if (queue.length >= 8) { LBC.operatorNotice("The lineup holds up to eight rounds."); return; }
+      queue.push({ id: id, number: pick });
+    } else if (action === "skip") {
+      if (!queue.length) { LBC.operatorNotice("The lineup is empty."); return; }
+      queue.shift();
+    } else if (action === "clear") queue = [];
+    else return;
+
+    round = round || {};
+    round.lineup = queue;
+    if (save(round)) LBC.operatorNotice("Lineup saved · " + queue.length + (queue.length === 1 ? " round." : " rounds."));
+    else LBC.operatorNotice("The lineup could not be saved. Try again.");
+  }
+
   function handle(body, username, owner) {
     var message = String(body || "").trim();
     var command = message.toLowerCase();
+    var lineup = command.match(/^\/ab lineup(?: (start|skip|clear|add)(?: (\S+) (\S+))?)?$/);
     var begin = command.match(/^\/ab (bad|said|break|envelope) start(?: (\d{1,2}))?$/);
     var control = command.match(/^\/ab couple (stop|close|reveal|next|overlay)(?: ([ab]) ([ab]))?$/);
     var ballot = command.match(/^!([ab])$/);
     var guess = message.match(/^!envelope\s+(.{1,80})$/i);
-    if (!begin && !control && !ballot && !guess && command !== "!game") return false;
-    if ((begin || control) && !owner) return true;
+    if (!lineup && !begin && !control && !ballot && !guess && command !== "!game" && command !== "!lineup") return false;
+    if ((lineup || begin || control) && !owner) return true;
     var round;
     try { round = read(); } catch (err) {
       LBC.notice("The couple game is temporarily unavailable.", { toUsername: clean(username) });
@@ -5450,7 +5645,11 @@ var LBC = (function () {
       // The message belonged to the expired round, never the next phase.
       if (ballot || guess) return true;
     }
-    if (begin) {
+    if (lineup) lineupCommand(round, lineup[1], lineup[2], lineup[3]);
+    else if (command === "!lineup") {
+      var titles = lineupView(round).map(function (entry) { return entry.title; });
+      LBC.notice(titles.length ? "COMING UP · " + titles.join(" · ") : "The hosts are picking the next round.", { toUsername: clean(username) });
+    } else if (begin) {
       var id = order.find(function (key) { return decks[key].alias === begin[1]; });
       start(round, id, begin[2]);
     } else if (control) operator(round, control[1], control[2], control[3]);
@@ -5468,6 +5667,7 @@ var LBC = (function () {
 
   LBC.coupleGames = {
     names: function () { return order.map(function (id) { return decks[id].name; }); },
+    lineup: function () { return lineupView(read()); },
     active: function () {
       var round = read();
       return round && round.active ? view(round) : null;
