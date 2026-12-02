@@ -10,17 +10,18 @@ var LBC = (function () {
 
   var PREFIX = "lbc_v1_";
   var GAME_TIMEOUT_LABEL = "lbc_guess_number_timeout";
+  var GAME_RECOVERY_LABEL = "lbc_guess_number_recovery";
   var GAME_SECONDS = 90;
   var MIN_GUESS = 1;
   var MAX_GUESS = 100;
-  var MAX_SCORE_ENTRIES = 100;
 
-  function readJson(key, fallback) {
+  function readJson(key, fallback, requireReadable) {
     try {
-      var raw = LBC.runtime.kvGet(PREFIX + key, "");
+      var raw = LBC.runtime.kvRead(PREFIX + key, "");
       if (!raw) return fallback;
       return JSON.parse(raw);
     } catch (err) {
+      if (requireReadable) throw err;
       return fallback;
     }
   }
@@ -49,27 +50,31 @@ var LBC = (function () {
     }
   }
 
-  function getGame() {
-    return readJson("game", {
+  function idleGame() {
+    return {
       type: "idle",
       active: false,
       secret: null,
       guesses: {},
       startedAt: 0,
       endsAt: 0
-    });
+    };
+  }
+
+  function getGame(requireReadable) {
+    return readJson("game", idleGame(), requireReadable);
   }
 
   function saveGame(game) {
-    writeJson("game", game);
+    return writeJson("game", game) === true;
   }
 
-  function getRecords() {
-    return readJson("records", { rounds: 0, wins: {}, recentWinners: [] });
+  function getRecords(requireReadable) {
+    return readJson("records", { rounds: 0, wins: {}, recentWinners: [] }, requireReadable);
   }
 
   function saveRecords(records) {
-    writeJson("records", records);
+    return writeJson("records", records) === true;
   }
 
   function getScoreboardLines(records, limit) {
@@ -116,29 +121,69 @@ var LBC = (function () {
       "Time left: " + Math.max(0, game.endsAt - now()) + "s.";
   }
 
-  function startGuessGame() {
-    var current = getGame();
+  function callbackLabel(game) {
+    return game.callbackLabel || GAME_TIMEOUT_LABEL;
+  }
+
+  function roundId(game) {
+    return String(game.roundId || game.startedAt);
+  }
+
+  function retryGuessResult() {
+    LBC.runtime.createCallback(GAME_RECOVERY_LABEL, 15);
+  }
+
+  function unavailable(username) {
+    notice("The game state could not be saved or loaded. Please try again.", { toUsername: username });
+  }
+
+  function readyGame(username) {
+    try {
+      var game = getGame(true);
+      if (game.result || (game.active && game.endsAt <= now())) {
+        if (!closeGuessRound(game, "timeout")) {
+          notice("The previous number game is still finalizing. Please try again shortly.", { toUsername: username });
+          return null;
+        }
+        return idleGame();
+      }
+      return game;
+    } catch (err) {
+      unavailable(username);
+      return null;
+    }
+  }
+
+  function startGuessGame(username) {
+    var current = readyGame(username);
+    if (!current) return;
     if (current.active) {
       notice("The current round is already running. Please don't make the brotherhood manage two disasters at once.");
       return;
     }
 
+    var label = GAME_TIMEOUT_LABEL + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000000);
+    var startedAt = now();
     var secret = Math.floor(Math.random() * (MAX_GUESS - MIN_GUESS + 1)) + MIN_GUESS;
     var game = {
       type: "guess_number",
       active: true,
       secret: secret,
       guesses: {},
-      startedAt: now(),
-      endsAt: now() + GAME_SECONDS
+      startedAt: startedAt,
+      endsAt: startedAt + GAME_SECONDS,
+      callbackLabel: label,
+      roundId: label
     };
 
-    saveGame(game);
-    try {
-      LBC.runtime.cancelCallback(GAME_TIMEOUT_LABEL);
-      LBC.runtime.createCallback(GAME_TIMEOUT_LABEL, GAME_SECONDS, false);
-    } catch (err) {
-      // The round remains playable; broadcaster can end it manually.
+    if (LBC.runtime.createCallback(label, GAME_SECONDS, false) === false) {
+      unavailable(username);
+      return;
+    }
+    if (!saveGame(game)) {
+      LBC.runtime.cancelCallback(label);
+      unavailable(username);
+      return;
     }
 
     notice(
@@ -150,41 +195,82 @@ var LBC = (function () {
     );
   }
 
-  function finishGuessGame(reason) {
-    var game = getGame();
-    if (!game.active || game.type !== "guess_number") return;
-
-    game.active = false;
-    saveGame(game);
-
-    var records = getRecords();
+  function recordGuessResult(game) {
+    var records = getRecords(true);
+    var id = roundId(game);
+    if (String(records.lastRoundId) === id) return true;
+    var winner = game.result.winner;
     records.rounds = (Number(records.rounds) || 0) + 1;
-
-    var guessers = Object.keys(game.guesses || {});
-    var winner = null;
-    guessers.forEach(function (name) {
-      if (Number(game.guesses[name]) === Number(game.secret)) winner = name;
-    });
-
+    records.lastRoundId = id;
     if (winner) {
-      records.wins[winner] = (Number(records.wins[winner]) || 0) + 1;
-      if (LBC.rewards) LBC.rewards.award(winner, 5, "Guess the Number win", "win:guess:" + game.startedAt + ":" + winner.toLowerCase());
-      records.recentWinners.unshift({ name: winner, at: now() });
+      var wins = Object.assign(Object.create(null), records.wins);
+      wins[winner] = (Number(wins[winner]) || 0) + 1;
+      records.wins = wins;
+      records.recentWinners.unshift({ name: winner, at: game.result.at });
       records.recentWinners = records.recentWinners.slice(0, 10);
-      saveRecords(records);
+    }
+    return saveRecords(records);
+  }
+
+  function closeGuessRound(game, reason) {
+    if (!game.result) {
+      if (!game.active || game.type !== "guess_number") return true;
+      var guessers = Object.keys(game.guesses);
+      var winner = guessers.find(function (name) {
+        return Number(game.guesses[name]) === Number(game.secret);
+      });
+      game.active = false;
+      game.result = { reason: reason, winner: winner || "", guessCount: guessers.length, at: now() };
+      if (!saveGame(game)) {
+        game.active = true;
+        delete game.result;
+        retryGuessResult();
+        return false;
+      }
+      LBC.runtime.cancelCallback(callbackLabel(game));
+    }
+    return settleGuessResult(game);
+  }
+
+  function settleGuessResult(game) {
+    var result = game.result;
+    var winner = result.winner;
+    try {
+      if (!recordGuessResult(game) ||
+          (winner && !LBC.rewards.awardGuessWin(winner, roundId(game))) ||
+          !saveGame(idleGame())) {
+        retryGuessResult();
+        return false;
+      }
+    } catch (err) {
+      retryGuessResult();
+      return false;
+    }
+
+    LBC.runtime.cancelCallback(GAME_RECOVERY_LABEL);
+    LBC.runtime.cancelCallback(callbackLabel(game));
+    if (winner) {
       notice("🏆 BROTHERHOOD WINNER: " + winner + " got it. The number was " + game.secret + ". Enjoy your wildly temporary superiority.");
     } else {
-      saveRecords(records);
       notice(
-        (reason === "timeout" ? "⏰ Time's up." : "🛑 Round ended.") +
+        (result.reason === "timeout" ? "⏰ Time's up." : "🛑 Round ended.") +
         " Nobody nailed it. The number was " + game.secret +
-        ". " + guessers.length + " guess" + (guessers.length === 1 ? "" : "es") + " submitted. The brotherhood remains intellectually unsupervised."
+        ". " + result.guessCount + " guess" + (result.guessCount === 1 ? "" : "es") +
+        " submitted. The brotherhood remains intellectually unsupervised."
       );
     }
+    LBC.runtime.reloadPanel();
+    return true;
+  }
+
+  function finishGuessGame(reason, username) {
+    var game = readyGame(username);
+    if (game && game.active && !closeGuessRound(game, reason)) unavailable(username);
   }
 
   function submitGuess(username, rawGuess) {
-    var game = getGame();
+    var game = readyGame(username);
+    if (!game) return;
     if (!game.active || game.type !== "guess_number") {
       notice("There's no number game running right now. The boys are currently making other questionable decisions.", { toUsername: username });
       return;
@@ -202,16 +288,26 @@ var LBC = (function () {
       return;
     }
 
+    game.guesses = Object.assign(Object.create(null), game.guesses);
     game.guesses[key] = guess;
-    saveGame(game);
-    if (LBC.rewards) LBC.rewards.award(username, 1, "Guess the Number participation", "play:guess:" + game.startedAt + ":" + key);
-
     if (guess === Number(game.secret)) {
-      finishGuessGame("winner");
-    } else {
-      var hint = guess < Number(game.secret) ? "higher" : "lower";
-      notice("Guess locked for " + cleanName(username) + ". Try " + hint + ".", { toUsername: username });
+      if (!closeGuessRound(game, "winner")) {
+        if (game.result) {
+          notice("Your winning answer is recorded. Your result is pending.", { toUsername: username });
+        } else {
+          unavailable(username);
+        }
+      }
+      return;
     }
+
+    if (!saveGame(game)) {
+      unavailable(username);
+      return;
+    }
+    if (LBC.rewards) LBC.rewards.award(username, 1, "Guess the Number participation", "play:guess:" + roundId(game) + ":" + key);
+    var hint = guess < Number(game.secret) ? "higher" : "lower";
+    notice("Guess locked for " + cleanName(username) + ". Try " + hint + ".", { toUsername: username });
   }
 
   function scoreboard() {
@@ -245,11 +341,11 @@ var LBC = (function () {
     var lower = body.toLowerCase();
 
     if (isOwner && lower === "/ab start") {
-      startGuessGame();
+      startGuessGame(username);
       return;
     }
     if (isOwner && lower === "/ab stop") {
-      finishGuessGame("manual");
+      finishGuessGame("manual", username);
       return;
     }
 
@@ -278,8 +374,30 @@ var LBC = (function () {
     }
   }
 
+  function recoverGuessGame(expectedLabel) {
+    try {
+      var game = getGame(true);
+      if (expectedLabel && expectedLabel !== callbackLabel(game)) return;
+      if (game.result || (game.active && game.endsAt <= now())) {
+        closeGuessRound(game, "timeout");
+        return;
+      }
+      if (game.active && LBC.runtime.createCallback(callbackLabel(game), game.endsAt - now(), false) === false) {
+        retryGuessResult();
+      }
+    } catch (err) {
+      retryGuessResult();
+    }
+  }
+
   function onCallback(label) {
-    if (label === GAME_TIMEOUT_LABEL) finishGuessGame("timeout");
+    if (label === GAME_RECOVERY_LABEL) {
+      recoverGuessGame();
+      return;
+    }
+    if (label === GAME_TIMEOUT_LABEL || String(label || "").indexOf(GAME_TIMEOUT_LABEL + "_") === 0) {
+      recoverGuessGame(label);
+    }
   }
 
   function onTip(tokens, isAnon, username) {
@@ -310,6 +428,7 @@ var LBC = (function () {
     onChatMessage: onChatMessage,
     onUserEnter: welcome,
     onCallback: onCallback,
+    recoverGuessGame: recoverGuessGame,
     onTip: onTip,
     panelData: panelData,
     notice: notice
@@ -420,6 +539,7 @@ var LBC = (function () {
       ids: Array.isArray(saved.ids) ? saved.ids.slice(-30) : [],
       history: Array.isArray(saved.history) ? saved.history.slice(0, 8) : [],
       lastAfterHoursWin: String(saved.lastAfterHoursWin || ""),
+      lastGuessWin: String(saved.lastGuessWin || ""),
       lastRedemption: String(saved.lastRedemption || "")
     };
   }
@@ -452,23 +572,33 @@ var LBC = (function () {
     }
   }
 
-  function awardAfterHoursWin(name, roundId, gameId, gameName) {
+  function awardRoundWin(name, participationReason, participationId, winReason, winId, receiptField) {
     try {
       var profile = getUser(name, true);
       if (!profile) return false;
-      // One pending AFTERHOURS result at a time. Keep its receipt even if
-      // unrelated awards roll the recent IDs out of the bounded history.
-      var player = profile.username.toLowerCase();
-      var winId = "win:afterhours:" + roundId + ":" + player;
-      if (profile.lastAfterHoursWin === winId) return true;
-      addCredit(profile, 1, gameId + " participation", "play:afterhours:" + roundId + ":" + gameId + ":" + player);
-      addCredit(profile, 5, gameName + " win", winId);
-      profile.lastAfterHoursWin = winId;
+      // Each game has one pending result. Its receipt survives normal history rotation.
+      if (profile[receiptField] === winId) return true;
+      addCredit(profile, 1, participationReason, participationId);
+      addCredit(profile, 5, winReason, winId);
+      profile[receiptField] = winId;
       return saveUser(profile) === true;
     } catch (err) {
       return false;
     }
   }
+
+  function awardAfterHoursWin(name, roundId, gameId, gameName) {
+    var player = clean(name).toLowerCase();
+    return awardRoundWin(name, gameId + " participation", "play:afterhours:" + roundId + ":" + gameId + ":" + player,
+      gameName + " win", "win:afterhours:" + roundId + ":" + player, "lastAfterHoursWin");
+  }
+
+  function awardGuessWin(name, roundId) {
+    var player = clean(name).toLowerCase();
+    return awardRoundWin(name, "Guess the Number participation", "play:guess:" + roundId + ":" + player,
+      "Guess the Number win", "win:guess:" + roundId + ":" + player, "lastGuessWin");
+  }
+
   function showCatalog(){var a=catalog();LBC.notice(a.length?"🖤 BROTHERHOOD REWARDS\n"+a.map(function(x){return "#"+x.id+" · "+x.cost+" pts — "+x.name;}).join("\n")+"\nRedeem with !redeem <number>. Points are earned by free game participation.":"Rewards shelf empty. Broadcaster: /ab rewards add 100 Reward name.");}
   function readQueue() {
     var saved = JSON.parse(LBC.runtime.kvRead(REQ, "[]"));
@@ -686,7 +816,7 @@ var LBC = (function () {
   LBC.onRewardsCallback = function (label) {
     if (label === RECOVERY) recoverRewards();
   };
-  LBC.rewards={version:"1.2",award:award,awardAfterHoursWin:awardAfterHoursWin,balance:function(name){var p=getUser(name);return p?p.balance:0;}};
+  LBC.rewards={version:"1.2",award:award,awardAfterHoursWin:awardAfterHoursWin,awardGuessWin:awardGuessWin,balance:function(name){var p=getUser(name);return p?p.balance:0;}};
   LBC.handleRewardsCommand=function(raw,user,isOwner){var body=String(raw||"").trim(),low=body.toLowerCase(),m;if(low==="!points"){var p=getUser(user);if(p)LBC.notice(p.username+" · "+p.balance+" BROTHERHOOD POINTS\nEarned: "+p.earned+" · Redeemed: "+p.spent+"\nPoints cannot be purchased or earned by tipping.",{toUsername:p.username});return;}if(low==="!rewards"){showCatalog();return;}if((m=body.match(/^!redeem\s+([1-9][0-9]{0,3})$/i))){redeem(user,Number(m[1]));return;}if(!isOwner||(low.indexOf("/ab rewards")!==0&&low.indexOf("/ab points")!==0))return;
     if((m=body.match(/^\/ab rewards add\s+([1-9][0-9]{0,5})\s+(.{2,60})$/i))){var a=catalog();if(a.length>=12){LBC.notice("Rewards shelf is full (12 items).");return;}var id=a.reduce(function(max,x){return Math.max(max,Number(x.id)||0);},0)+1;var name=String(m[2]).replace(/[\r\n\t]/g," ").replace(/\s+/g," ").trim().slice(0,60);a.push({id:id,cost:Number(m[1]),name:name});write(CAT,a);LBC.notice("Added reward #"+id+": "+name+" · "+m[1]+" points.");return;}
     if((m=low.match(/^\/ab rewards remove\s+([1-9][0-9]{0,3})$/))){var rid=Number(m[1]),old=catalog(),next=old.filter(function(x){return Number(x.id)!==rid;});if(next.length===old.length){LBC.notice("Reward not found.");return;}write(CAT,next);LBC.notice("Reward #"+rid+" removed.");return;}
@@ -1704,6 +1834,7 @@ var LBC = (function () {
     safeCall(originals.resumeTrivia, [], "Couple Trivia Recovery");
 
     safeCall(LBC.recoverRewards, [], "Rewards Recovery");
+    safeCall(LBC.recoverGuessGame, [], "Guess the Number Recovery");
     if (LBC.afterHours) safeCall(LBC.afterHours.onAppStart, [], "After Hours Recovery");
     runModules("onAppStart", []);
   }

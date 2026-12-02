@@ -7,7 +7,8 @@ Baseline `ec4b95f` on `main` contained one Shared Code script, seven event tabs,
 | Codebreaker, Word Scramble, Would You Rather, Position Impossible, Charades | Authored at baseline. Fresh-event simulation reproduced broken participation or timer behavior. The takeover branch rehydrates the round, and success paths for all five pass the simulator. Testbed pending. |
 | AFTERHOURS restart, timeout, and winner handling | Now covered for startup before and after expiry, stale labels, late answers, and transient snapshot write failures. Callback delivery and simultaneous real requests remain unverified. |
 | Broadcaster controls | Existing owner-gated commands. Simulation covers viewer rejection and mutual exclusion between an AFTERHOURS round and legacy game starts. |
-| Guess the Number, Higher or Lower, Couple Trivia and scoreboard | Authored legacy modules. The simulator checks that Guess the Number can start after an AFTERHOURS round. Full play, recovery, and scoring regressions remain open. |
+| Guess the Number and scoreboard | Simulation covers saved rounds, original deadlines, stale callbacks, late entries, and retryable scoreboard and winner credits. Testbed pending. |
+| Higher or Lower and Couple Trivia | Authored legacy modules. Full play, recovery, and scoring regressions remain open. |
 | Below-camera panel | Authored as a native template. The branch renders active AFTERHOURS information and retains a goal row when configured. Desktop and mobile Testbed pending. |
 | Tip totals, acknowledgment, and room goals | Authored. Simulation covers equal-value anonymous tips, aggregate totals, and acknowledgment cooldown. Sequential-goal behavior, real tip identity, and replay guarantees remain open. |
 | Viewer recognition | Authored welcome with simulated repeat-join cooldown. Source has no departure handler. Long-term progression and configurable public recognition are candidates. |

@@ -539,3 +539,164 @@ test("existing duplicate request IDs cannot refund the wrong viewer", () => {
   assert.equal(sim.points("bob"), 0);
   assert.match(sim.notices.at(-1).message, /ambiguous/);
 });
+
+const GUESS_ROUND = "lbc_v1_game";
+const GUESS_RECORDS = "lbc_v1_records";
+const OLD_GUESS_TIMER = "lbc_guess_number_timeout";
+
+function guessRound(sim) {
+  return JSON.parse(sim.store.get(GUESS_ROUND));
+}
+
+function guessRecords(sim) {
+  return JSON.parse(sim.store.get(GUESS_RECORDS) || '{"rounds":0,"wins":{}}');
+}
+
+test("Guess the Number recovers its original deadline on restart", () => {
+  const sim = room();
+  sim.chat("/ab start");
+  const first = guessRound(sim);
+  sim.advance(30);
+  sim.restart();
+  assert.equal(guessRound(sim).endsAt, first.endsAt);
+  const timers = [...sim.timers.entries()];
+  assert.equal(timers.length, 1);
+  const [label, deadline] = timers[0];
+  assert.equal(deadline, first.endsAt * 1000);
+  sim.advance(60);
+  sim.fire(label);
+  assert.equal(guessRound(sim).active, false);
+  assert.equal(guessRecords(sim).rounds, 1);
+});
+
+test("an old Guess the Number callback cannot close the next round", () => {
+  const sim = room();
+  sim.chat("/ab start");
+  const [stale] = sim.timers.keys();
+  sim.chat("/ab stop");
+  sim.advance(1);
+  sim.chat("/ab start");
+  const [current] = sim.timers.keys();
+  assert.notEqual(stale, current);
+  sim.fire(stale);
+  assert.equal(guessRound(sim).active, true);
+  assert.equal(guessRecords(sim).rounds, 1);
+});
+
+test("a late Guess the Number answer cannot win", () => {
+  const sim = room();
+  sim.chat("/ab start");
+  const { secret } = guessRound(sim);
+  sim.advance(91);
+  sim.chat("!guess " + secret, "alice");
+  assert.equal(sim.points("alice"), 0);
+  assert.equal(guessRound(sim).active, false);
+  assert.equal(guessRecords(sim).rounds, 1);
+});
+
+test("a legacy Guess the Number round preserves its existing scores and points", () => {
+  const sim = room([
+    [GUESS_ROUND, JSON.stringify({
+      type: "guess_number", active: true, secret: 42, guesses: {},
+      startedAt: 1700000000, endsAt: 1700000090
+    })],
+    [GUESS_RECORDS, JSON.stringify({ rounds: 4, wins: { bob: 2 }, recentWinners: [] })],
+    [ALICE_POINTS, JSON.stringify({ balance: 1, earned: 1, ids: ["play:guess:1700000000:alice"] })]
+  ]);
+  sim.restart();
+  sim.fire(OLD_GUESS_TIMER);
+  sim.chat("!guess 42", "alice");
+  assert.equal(sim.points("alice"), 6);
+  assert.equal(guessRecords(sim).rounds, 5);
+  assert.deepEqual(guessRecords(sim).wins, { bob: 2, alice: 1 });
+});
+
+test("a failed Guess the Number score write resumes without reopening the round", () => {
+  const sim = room();
+  sim.chat("/ab start");
+  const command = "!guess " + guessRound(sim).secret;
+  sim.failWrites(GUESS_RECORDS);
+  sim.chat(command, "alice");
+  assert.equal(guessRound(sim).active, false);
+  assert.equal(guessRecords(sim).rounds, 0);
+  sim.chat(command, "bob");
+  assert.equal(sim.points("bob"), 0);
+  sim.failWrites(null);
+  sim.restart();
+  assert.equal(guessRecords(sim).wins.alice, 1);
+  assert.equal(sim.points("alice"), 6);
+  assert.equal(sim.notices.filter(n => /BROTHERHOOD WINNER:/.test(n.message)).length, 1);
+});
+
+test("a failed Guess the Number reward write retries without scoring the win twice", () => {
+  const sim = room();
+  sim.chat("/ab start");
+  sim.failWrites(ALICE_POINTS);
+  sim.chat("!guess " + guessRound(sim).secret, "alice");
+  assert.equal(guessRecords(sim).wins.alice, 1);
+  assert.equal(sim.points("alice"), 0);
+  sim.failWrites(null);
+  sim.restart();
+  assert.equal(guessRecords(sim).rounds, 1);
+  assert.equal(guessRecords(sim).wins.alice, 1);
+  assert.equal(sim.points("alice"), 6);
+});
+
+test("a failed Guess the Number cleanup cannot increment stored scores or balance twice", () => {
+  const sim = room();
+  sim.chat("/ab start");
+  sim.failWrites(GUESS_ROUND, value => JSON.parse(value).type === "idle");
+  sim.chat("!guess " + guessRound(sim).secret, "alice");
+  assert.equal(guessRecords(sim).wins.alice, 1);
+  assert.equal(sim.points("alice"), 6);
+  assert.equal(sim.notices.some(n => /BROTHERHOOD WINNER:/.test(n.message)), false);
+  sim.failWrites(null);
+  sim.restart();
+  assert.equal(guessRecords(sim).rounds, 1);
+  assert.equal(guessRecords(sim).wins.alice, 1);
+  assert.equal(sim.points("alice"), 6);
+  assert.equal(sim.notices.filter(n => /BROTHERHOOD WINNER:/.test(n.message)).length, 1);
+});
+
+test("a failed Guess the Number submission write does not use the viewer's attempt", () => {
+  const sim = room();
+  sim.chat("/ab start");
+  sim.failWrites(GUESS_ROUND);
+  sim.chat("!guess 50", "alice");
+  assert.equal(sim.points("alice"), 0);
+  assert.equal(sim.notices.some(n => /Guess locked/.test(n.message)), false);
+  sim.failWrites(null);
+  sim.chat("!guess 50", "alice");
+  sim.chat("!guess 10", "alice");
+  assert.equal(guessRound(sim).guesses.alice, 50);
+  assert.equal(sim.points("alice"), 1);
+});
+
+test("a rejected Guess the Number timer or snapshot never announces a live round", () => {
+  const sim = room();
+  sim.failTimers(true);
+  sim.chat("/ab start");
+  assert.equal(sim.store.has(GUESS_ROUND), false);
+  sim.failTimers(false);
+  sim.failWrites(GUESS_ROUND);
+  sim.chat("/ab start");
+  assert.equal(sim.store.has(GUESS_ROUND), false);
+  assert.equal(sim.timers.size, 0);
+  assert.equal(sim.notices.some(n => /BROTHERHOOD GAME TIME/.test(n.message)), false);
+});
+
+test("a failed Guess the Number scoreboard read cannot replace existing scores", () => {
+  const records = { rounds: 4, wins: { bob: 2 }, recentWinners: [] };
+  const sim = room([[GUESS_RECORDS, JSON.stringify(records)]]);
+  sim.chat("/ab start");
+  sim.failReads(GUESS_RECORDS);
+  sim.chat("!guess " + guessRound(sim).secret, "alice");
+  assert.deepEqual(guessRecords(sim), records);
+  assert.equal(sim.points("alice"), 0);
+  sim.failReads(null);
+  sim.advance(15);
+  for (const label of [...sim.timers.keys()]) sim.fire(label);
+  assert.deepEqual(guessRecords(sim).wins, { bob: 2, alice: 1 });
+  assert.equal(guessRecords(sim).rounds, 5);
+  assert.equal(sim.points("alice"), 6);
+});

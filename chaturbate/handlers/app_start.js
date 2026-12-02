@@ -15,10 +15,6 @@ LBC.setRuntime({
 
 // AFTERDARK BROTHERHOOD — App Start
 // Shared Code is executed before this handler.
-var state = $kv.get("lbc_v1_game", "");
-if (!state) {
-  $kv.set("lbc_v1_game", JSON.stringify({ type: "idle", active: false, secret: null, guesses: {}, startedAt: 0, endsAt: 0 }));
-}
 $room.sendNotice("🖤 AFTERDARK BROTHERHOOD brotherhood manager online. No map. No supervision. Questionable decisions.", { toUsername: $room.owner });
 
 // M2.4: resume the announcement schedule after app startup when enabled.

@@ -17,7 +17,13 @@ Starting a round schedules its callback and persists the snapshot before announc
 
 For wins, the same key stores a pending result before the app changes the viewer balance. The pending result locks the winner, closes entries, and defers new rounds. The viewer record stores any uncredited participation point and the five-point win alongside the last AFTERHOURS win ID in one write. The callback, App Start, or the next relevant game command can retry settlement. If profile credit succeeds and clearing the pending result fails, the saved win ID prevents a second credit even after later awards roll off the recent ID list. The result notice follows cleanup. An interruption after cleanup and before the notice can lose the notice.
 
-Round and winner-profile reads use the SDK's missing-key default and preserve errors so a transient read failure cannot overwrite existing state. Deploy Shared Code with the matching event tabs to use this behavior. The simulator covers sequential failures and retries. Platform event serialization and parallel KV access remain unverified. Legacy game awards still have separate recovery gaps.
+Round and winner-profile reads use the SDK's missing-key default and preserve errors so a transient read failure cannot overwrite existing state. Deploy Shared Code with the matching event tabs to use this behavior. The simulator covers sequential failures and retries. Platform event serialization and parallel KV access remain unverified.
+
+## Guess the Number
+
+The original `lbc_v1_game` and `lbc_v1_records` keys still hold the round and scoreboard. New rounds carry their own callback label and round ID. Startup schedules the remaining time from the saved deadline. Older active rounds can recover using their original label and start timestamp. Submissions at or after the deadline trigger expiry.
+
+Before updating the scoreboard, the game saves the outcome and closes submissions. The scoreboard saves the last applied round ID alongside its counters. The winner profile saves a separate Guess the Number receipt in the same write as its points, using the same credit function as AFTERHOURS wins. The app can retry each write and sends the result after cleanup. Other participation awards, Higher or Lower, and Couple Trivia still have separate recovery gaps.
 
 ## Reward redemption
 

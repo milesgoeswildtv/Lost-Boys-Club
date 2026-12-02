@@ -1,5 +1,11 @@
 # Changelog
 
+## Guess the Number recovery
+
+- Assigned each new round its own callback and restored the persisted deadline on restart.
+- Recorded results before updating the scoreboard and the winner's points. Retries use receipts to apply each update once.
+- Kept existing commands, scores, and saved rounds compatible.
+
 ## Recoverable reward redemption
 
 - Recorded redemption debits and declined-request refunds before applying them. Storage retries use a receipt saved with the viewer balance.
