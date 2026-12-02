@@ -19,7 +19,9 @@ nav a:hover{color:var(--text)}
 .preview,.room-name,.room-meta,.section-heading>span,.tiny-tag,.status,.clock{font:500 11px var(--mono);letter-spacing:.075em}
 .preview{color:#e5c4ab;white-space:nowrap;display:flex;align-items:center;gap:8px}
 .preview i,.status i{width:7px;height:7px;border-radius:50%;background:var(--pink);display:inline-block;box-shadow:0 0 12px #ff55c790}
-.room-bar{height:66px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.room-bar{min-height:66px;padding-block:8px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+.room-actions{display:flex;flex-wrap:wrap;gap:6px}
+.room-actions a{text-decoration:none}
 .room-name{color:var(--text)}
 .room-meta{color:var(--muted)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(305px,365px);gap:23px;align-items:start}

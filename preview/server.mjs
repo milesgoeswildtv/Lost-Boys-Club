@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { readNativeSource } from "./native-source.mjs";
 import { buildBroadcastRehearsal } from "./broadcast-rehearsal.mjs";
+import { buildTourPage } from "./build-tour.mjs";
 
 const files = new Map([
   ["/", ["index.html", "text/html;charset=utf-8"]],
@@ -21,6 +22,11 @@ const port = Number(process.env.PORT ?? 3000);
 
 createServer(async (request, response) => {
   const path = new URL(request.url, "http://localhost").pathname;
+  if (path === "/tour.html") {
+    response.writeHead(200, { "Content-Type": "text/html;charset=utf-8", "Cache-Control": "no-store" });
+    response.end(await buildTourPage());
+    return;
+  }
   if (path === "/stream/couple.html") {
     response.writeHead(200, { "Content-Type": "text/html;charset=utf-8", "Cache-Control": "no-store" });
     response.end(await buildBroadcastRehearsal());

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b13">
+  <title>AFTERHOURS — Show Preview</title>
+  <link rel="stylesheet" href="/tour.css">
+</head>
+<body class="tour">
+  <header class="shell topbar">
+    <a class="brand" href="/">AFTER<span>HOURS</span></a>
+    <a class="room-link" href="/">Open the full playtest</a>
+  </header>
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-copy">
+        <span class="kicker">AFTERDARK BROTHERHOOD</span>
+        <h1 id="page-title">See the show.</h1>
+        <p>Six moments from a night in the room. Watch what goes on the stream, what chat sees, and what the hosts do next.</p>
+      </div>
+      <button id="tour-play" type="button" class="primary">▶ Play the tour</button>
+    </section>
+    <nav id="scenes" aria-label="Show preview scenes"></nav>
+
+    <div class="grid">
+      <section class="stream" aria-label="Stream preview">
+        <div class="monitor-line"><span><i></i> STREAM PREVIEW</span><span>ILLUSTRATIVE CAMERA FEED</span></div>
+        <div class="stage" id="tour-stage">
+          <div class="stage-brand">AFTERDARK <strong>BROTHERHOOD</strong></div>
+          <!-- NATIVE_COUPLE_OVERLAY -->
+          <div id="idle-stage" hidden>
+            <span>AFTERHOURS</span>
+            <strong id="idle-stage-title">Coming up</strong>
+          </div>
+        </div>
+        <div class="monitor-foot"><strong id="scene-title"></strong><span>Mock camera · actual overlay renderer</span></div>
+      </section>
+      <div class="side">
+        <section class="panel cue" aria-labelledby="cue-title">
+          <span class="kicker">HOST VIEW</span>
+          <h2 id="cue-title"></h2>
+          <p id="scene-story"></p>
+          <p id="host-cue"></p>
+          <button id="scene-action" type="button" class="primary"></button>
+        </section>
+        <section class="panel chat" aria-labelledby="chat-title">
+          <h2 id="chat-title">Room chat</h2>
+          <ul id="tour-chat" class="chat-lines" aria-live="polite"></ul>
+        </section>
+      </div>
+    </div>
+    <div class="details">
+      <section class="panel" aria-labelledby="lineup-title">
+        <div class="panel-head"><h2 id="lineup-title">Tonight’s lineup</h2><span class="kicker">UP NEXT</span></div>
+        <ol id="tour-lineup" class="lineup"></ol>
+      </section>
+      <section class="panel" aria-labelledby="reward-title">
+        <div class="panel-head"><h2 id="reward-title">Reward shelf</h2><span id="tour-balance" class="kicker"></span></div>
+        <ul id="tour-rewards" class="rewards"></ul>
+        <p id="tour-claim" hidden></p>
+        <p id="tour-progress" hidden></p>
+      </section>
+    </div>
+  </main>
+  <!-- TOUR_SCRIPTS -->
+</body>
+</html>

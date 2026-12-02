@@ -2,6 +2,7 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { readNativeSource } from "./native-source.mjs";
 import { buildBroadcastRehearsal } from "./broadcast-rehearsal.mjs";
+import { buildTourPage } from "./build-tour.mjs";
 
 const output = resolve(process.argv[2] || "dist");
 const content = name => readFile(new URL(name, import.meta.url), "utf8");
@@ -17,6 +18,7 @@ const page = (await content("index.html"))
 
 await mkdir(resolve(output, "stream"), { recursive: true });
 await writeFile(resolve(output, "index.html"), page);
+await writeFile(resolve(output, "tour.html"), await buildTourPage());
 await writeFile(resolve(output, "stream/couple.html"), await buildBroadcastRehearsal());
 await Promise.all(["index.html", "styles.css", "effects.css", "overlay.js"].map(file =>
   copyFile(new URL("../overlay/" + file, import.meta.url), resolve(output, "stream", file))

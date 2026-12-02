@@ -2,8 +2,44 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRoom, games } from "../preview/room.mjs";
 import { readNativeSource } from "../preview/native-source.mjs";
+import { prepareTourScene } from "../preview/tour-scenes.mjs";
 
 const native = await readNativeSource();
+
+test("the four show tour games reach their advertised overlay states", () => {
+  const rounds = [
+    ["vote", "result", /A: 1 · B: 2/],
+    ["await-reveal", "result", /They split/],
+    ["handoff", "host-b", /Host B has 20 seconds/],
+    ["clues", "result", /1 correct/]
+  ];
+  for (const [index, [before, after, message]] of rounds.entries()) {
+    const { room, scene } = prepareTourScene(native, index);
+    assert.equal(room.snapshot().card.phase, before);
+    scene.interact(room);
+    const state = room.snapshot();
+    assert.equal(state.card.phase, after);
+    assert.match(state.card.result || state.card.howToPlay, message);
+  }
+});
+
+test("show tour launches a queued round and approves a demo reward earned through play", () => {
+  const lineup = prepareTourScene(native, 4);
+  assert.equal(lineup.room.snapshot().lineup.length, 4);
+  assert.equal(lineup.room.snapshot().live, null);
+  lineup.scene.interact(lineup.room);
+  assert.equal(lineup.room.snapshot().live.name, "Bad Influence");
+  assert.equal(lineup.room.snapshot().lineup.length, 3);
+
+  const rewards = prepareTourScene(native, 5);
+  const before = rewards.room.snapshot();
+  assert.equal(before.xp, 50);
+  assert.equal(before.points, 0);
+  assert.equal(before.rewards.requests[0].status, "pending");
+  rewards.scene.interact(rewards.room);
+  assert.equal(rewards.room.snapshot().rewards.requests[0].status, "approved");
+  assert.equal(prepareTourScene(native, 0).room.snapshot().rewards.requests.length, 0);
+});
 
 test("the site launches each of the four couple games through native handlers", () => {
   const room = createRoom(native);
