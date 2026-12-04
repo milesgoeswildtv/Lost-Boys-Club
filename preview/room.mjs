@@ -171,7 +171,7 @@ export function createRoom(native, { storage, clock = Date.now } = {}) {
         const definition = games.find(item => item.id === game);
         if (!definition || !Number.isInteger(number)) return;
         send("host", "/ab lineup add " + definition.alias + " " + number, { silent: true });
-      } else if (["start", "skip", "clear"].includes(action)) {
+      } else if (["show", "start", "skip", "clear"].includes(action)) {
         send("host", "/ab lineup " + action, { silent: true });
       }
     },

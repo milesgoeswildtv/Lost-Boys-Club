@@ -55,3 +55,5 @@ The 62-scenario suite checks free-play funding, private claims, host-only review
 ## Broadcast effects
 
 The simulator checks phase duration, overlay resend after restart, and clue progress without changing the deadline. Chromium rehearsal checks the native overlay alongside the relay at 720p and 1080p, the tour on a phone-sized viewport, reduced motion, resend without a second entrance, and old cue rejection. It also verifies that the relay continues showing tip alerts in the paired scene and that its game window is available with the default URL. Verify the native events and both browser sources together in the Chaturbate [Testbed rehearsal](STREAM_REHEARSAL.md).
+
+The Coming Up simulator case checks broadcaster authorization, title-only output, active-game protection, and queue preservation. The Chromium rehearsal checks expiry, replacement by the next round, and loading and expiring a slate in the secondary overlay tab.

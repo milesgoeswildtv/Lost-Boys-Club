@@ -21,6 +21,7 @@ const $overlay = { on(event, show) {
       const data = JSON.parse(raw);
       if (!data || (data.phase === "result" && Date.now() - data.localAt > 12000)) return;
       if (data.endsAt) data.endsAt += (data.localAt - data.at) / 1000;
+      if (data.dismissAt) data.dismissAt += data.localAt - data.at;
       show(data);
     } catch {}
   }

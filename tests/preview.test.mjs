@@ -27,6 +27,7 @@ test("show tour launches a queued round and approves a demo reward earned throug
   const lineup = prepareTourScene(native, 4);
   assert.equal(lineup.room.snapshot().lineup.length, 4);
   assert.equal(lineup.room.snapshot().live, null);
+  assert.deepEqual(lineup.room.snapshot().card.upcoming, ["Bad Influence", "He Said / He Said"]);
   lineup.scene.interact(lineup.room);
   assert.equal(lineup.room.snapshot().live.name, "Bad Influence");
   assert.equal(lineup.room.snapshot().lineup.length, 3);

@@ -71,12 +71,15 @@ export const tourScenes = [
   },
   {
     id: "lineup", title: "Tonight’s lineup", game: "Host controls",
-    description: "The host queues exact questions in order. Viewers can see the upcoming game names, and each prompt stays backstage until it starts.",
-    cue: "Pick the next queued round when you’re ready. The show stays on your timing.",
+    description: "The Coming Up card shows the next two games. Each prompt stays backstage until its round starts.",
+    cue: "Let Coming Up give you a beat to reset. Start the next queued round when you’re ready.",
     action: "Start next round",
     afterAction: "Queued round started",
     afterCue: "Bad Influence is on screen. The other three rounds stay queued.",
-    prepare(room) { room.send("moth", "!lineup"); },
+    prepare(room) {
+      room.send("moth", "!lineup");
+      room.send("host", "/ab lineup show", { silent: true });
+    },
     interact(room) { room.send("host", "/ab lineup start", { silent: true }); }
   },
   {

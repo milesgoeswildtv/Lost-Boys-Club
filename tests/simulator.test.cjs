@@ -1026,3 +1026,32 @@ test("failed writes preserve queued rounds and a manual round leaves the queue i
   sim.chat("/ab lineup skip");
   assert.equal(coupleState(sim).lineup.length, 0);
 });
+
+test("the broadcaster can show only the next two titles between rounds without changing the lineup", () => {
+  const sim = coupleRoom();
+  sim.chat("/ab lineup show");
+  assert.match(sim.notices.at(-1).message, /Queue a round/);
+  sim.chat("/ab lineup add envelope 2");
+  sim.chat("/ab lineup add break 4");
+  sim.chat("/ab lineup add said 3");
+  sim.chat("/ab lineup show", "alice");
+  assert.equal(coupleOverlay(sim), undefined);
+  const saved = sim.store.get("lbc_couple_round_v1");
+
+  sim.chat("/ab lineup show");
+  const slate = coupleOverlay(sim);
+  assert.equal(slate.phase, "lineup");
+  assert.deepEqual(Array.from(slate.upcoming), ["The Black Envelope", "Make Him Break"]);
+  assert.equal(slate.dismissAt, 1700000010000);
+  assert.doesNotMatch(JSON.stringify(slate), /dirty talk|prompt|He Said/);
+  assert.equal(sim.store.get("lbc_couple_round_v1"), saved);
+  assert.equal(sim.timers.size, 0);
+
+  sim.chat("/ab lineup start");
+  assert.equal(coupleOverlay(sim).phase, "clues");
+  assert.equal(coupleState(sim).index, 1);
+  const packetCount = sim.overlay.length;
+  sim.chat("/ab lineup show");
+  assert.equal(sim.overlay.length, packetCount);
+  assert.match(sim.notices.at(-1).message, /Finish the current round/);
+});

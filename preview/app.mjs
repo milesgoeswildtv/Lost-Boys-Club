@@ -158,6 +158,7 @@ function renderLineup(state) {
   byId("lineup-form").hidden = !operator;
   byId("lineup-actions").hidden = !operator || !count;
   byId("lineup-start").disabled = Boolean(state.live);
+  byId("lineup-show").disabled = Boolean(state.live);
 }
 
 function renderClock(live) {
@@ -270,6 +271,7 @@ byId("lineup-form").addEventListener("submit", event => {
   showRoomChange(() => room.lineup("add", byId("lineup-game").value, Number(byId("lineup-prompt").value)));
 });
 byId("lineup-start").addEventListener("click", () => showRoomChange(() => room.lineup("start"), true));
+byId("lineup-show").addEventListener("click", () => showRoomChange(() => room.lineup("show")));
 byId("lineup-skip").addEventListener("click", () => showRoomChange(() => room.lineup("skip")));
 byId("close-vote").addEventListener("click", () => showRoomChange(() => room.control("close")));
 byId("next-cue").addEventListener("click", () => showRoomChange(() => room.control("next")));

@@ -5598,13 +5598,21 @@ var LBC = (function () {
     if (!action) {
       LBC.operatorNotice(queue.length ? "TONIGHT'S LINEUP\n" + lineupView(round).map(function (entry, i) {
         return (i + 1) + ". " + entry.title + " · prompt " + entry.number;
-      }).join("\n") + "\n/ab lineup start · skip · clear" :
+      }).join("\n") + "\n/ab lineup show · start · skip · clear" :
         "The lineup is empty. Add a prompt with /ab lineup add bad|said|break|envelope <1–6>.");
       return;
     }
     if (action === "start") {
       if (!queue.length) LBC.operatorNotice("The lineup is empty.");
       else start(round, queue[0].id, queue[0].number, true);
+      return;
+    }
+    if (action === "show") {
+      if (LBC.gameLibrary.active()) { LBC.operatorNotice("Finish the current round before showing Coming Up."); return; }
+      if (!queue.length) { LBC.operatorNotice("Queue a round before showing Coming Up."); return; }
+      var upcoming = lineupView(round).slice(0, 2).map(function (entry) { return entry.title; });
+      LBC.runtime.emitOverlay(OVERLAY, { phase: "lineup", name: "Coming Up", upcoming: upcoming, dismissAt: Date.now() + 10000 });
+      LBC.operatorNotice("Coming Up sent to the broadcast overlay.");
       return;
     }
     if (action === "add") {
@@ -5631,7 +5639,7 @@ var LBC = (function () {
   function handle(body, username, owner) {
     var message = String(body || "").trim();
     var command = message.toLowerCase();
-    var lineup = command.match(/^\/ab lineup(?: (start|skip|clear|add)(?: (\S+) (\S+))?)?$/);
+    var lineup = command.match(/^\/ab lineup(?: (show|start|skip|clear|add)(?: (\S+) (\S+))?)?$/);
     var begin = command.match(/^\/ab (bad|said|break|envelope) start(?: (\d{1,2}))?$/);
     var control = command.match(/^\/ab couple (stop|close|reveal|next|overlay)(?: ([ab]) ([ab]))?$/);
     var ballot = command.match(/^!([ab])$/);

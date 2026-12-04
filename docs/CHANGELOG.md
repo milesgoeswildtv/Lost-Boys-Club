@@ -4,6 +4,7 @@
 
 - Added phase labels, a deadline-driven countdown line, a clear Host B handoff, and separate motion cues for a tally, a couple reveal, and an opened envelope. Animation stays inside the card and respects reduced motion.
 - Added a relay source mode for pairing the native game card with the existing alerts and room rail in one OBS scene.
+- Added a broadcaster-triggered Coming Up card for the next two games in the saved lineup.
 
 ## Media rewards and tonight’s lineup
 

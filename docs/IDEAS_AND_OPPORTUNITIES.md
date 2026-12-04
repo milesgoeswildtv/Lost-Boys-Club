@@ -2,7 +2,7 @@
 
 ## Quick wins
 
-**Coming Up slate.** Show the next two games between rounds so viewers know what’s worth sticking around for. Use titles from the saved lineup, an owner command, and the native card’s existing safe area. Keep the slate brief so the hosts can reset without filling the screen. **Difficulty** Low. **Recommendation** Build next after the first combined Testbed rehearsal.
+**Coming Up slate.** Show the next two games between rounds so viewers know what’s worth sticking around for. Use titles from the saved lineup, an owner command, and the native card’s existing safe area. Keep the slate brief so the hosts can reset without filling the screen. **Difficulty** Low. **Status** Implemented. Rehearse timing with both hosts in Testbed.
 
 **What’s On shortcut.** Show the viewer the active game, its entry command, and the current clue in a private notice. Late arrivals can catch up without a room-wide announcement. Reuse the `!game` response from the existing game snapshot in a shortcut handler. **Difficulty: low.** V2 currently allows one shortcut per app. **Recommendation:** build after selecting the best use for that slot. [V2 Shortcuts](https://devportal.cb.dev/wiki/shortcuts)
 

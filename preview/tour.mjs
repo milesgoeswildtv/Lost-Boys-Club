@@ -35,7 +35,8 @@ function render() {
   const remaining = state.live?.seconds;
   window.showTourOverlay(stageCard && {
     ...stageCard,
-    endsAt: remaining ? Math.floor(Date.now() / 1000) + remaining : 0
+    endsAt: remaining ? Math.floor(Date.now() / 1000) + remaining : 0,
+    dismissAt: stageCard.dismissAt ? stageCard.dismissAt + Date.now() - stageCard.at : 0
   });
   get("idle-stage").hidden = Boolean(stageCard);
   get("idle-stage-title").textContent = rewardScene ? "Reward shelf" : "Coming up";

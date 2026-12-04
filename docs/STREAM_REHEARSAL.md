@@ -18,12 +18,13 @@ Hot pink marks audience voting and clues. The countdown line shortens toward the
 
 The Games submenu uses `/ab 1` from the main menu and offers all four games. Use `/ab couple stop` to clear an active bit. The original arcade menu is available through the **Legacy arcade** setting. It defaults off.
 
-Queue up to eight exact prompts before the show with `/ab lineup add <bad|said|break|envelope> <1–6>`. Use `/ab lineup` to check the order, `/ab lineup start` to start the next queued round, and `/ab lineup skip` to remove the next slot. Viewers can use `!lineup` to see game names. Sealed prompts and host answers stay backstage until reveal.
+Queue up to eight exact prompts before the show with `/ab lineup add <bad|said|break|envelope> <1–6>`. Use `/ab lineup` to check the order, `/ab lineup start` to start the next queued round, and `/ab lineup skip` to remove the next slot. Between rounds, use `/ab lineup show` to put the next two game names on the native overlay for 10 seconds. Starting a queued round replaces the slate immediately. Viewers can use `!lineup` to see all queued game names. Sealed prompts and host answers stay backstage until reveal.
 
 ## Accept the rehearsal
 
 - Verify the overlay shows each public prompt, available votes, countdown, handoff, and final result. Resend an active card and confirm the timer keeps running without another entrance animation.
 - With both browser sources enabled, show a test tip alongside an active game. Check that both fit over the camera and that just one game card appears.
+- Use `/ab lineup show` between rounds. Check that only the next two game names appear and that the card closes on its own or as soon as you start the next round.
 - For He Said, agree on a private way to mark both answers. Send both through the broadcaster chat command after voting closes. Anyone who sees that command at reveal sees only details being revealed at that moment.
 - For The Black Envelope, confirm the private host prompt and accepted answer first appear in the reveal.
 - Check the graphic beside the two of you on camera and on a phone. The existing Control Room can publish a manual card if the overlay needs a fallback.

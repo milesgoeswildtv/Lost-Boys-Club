@@ -5,6 +5,7 @@
   var title = document.getElementById("couple-title");
   var prompt = document.getElementById("couple-prompt");
   var options = document.getElementById("couple-options");
+  var upcoming = document.getElementById("couple-lineup");
   var instruction = document.getElementById("couple-instruction");
   var result = document.getElementById("couple-result");
   var clock = document.getElementById("couple-clock");
@@ -21,6 +22,7 @@
   var lastRound;
   var lastStep;
   var labels = {
+    lineup: "Tonight’s lineup",
     vote: "Vote open",
     "await-reveal": "Votes locked",
     ready: "Host A next",
@@ -75,10 +77,13 @@
     }
     var hasSequence = Boolean(data.roundId) && Number.isInteger(data.step);
     if (hasSequence && data.roundId === lastRound && data.step < lastStep) return;
+    var isLineup = data.phase === "lineup";
+    var lineupTime = isLineup ? Number(data.dismissAt) - Date.now() : 0;
+    if (isLineup && !(lineupTime > 0)) return;
 
     // A resend after reconnect should restore an empty source without replaying a cue on a visible source.
     var cue = hasSequence ? JSON.stringify([data.roundId, data.step, data.phase, data.clueCount]) :
-      JSON.stringify([data.game, data.phase, data.clueCount, data.endsAt, data.prompt, data.result]);
+      JSON.stringify([data.game, data.phase, data.clueCount, data.endsAt, data.prompt, data.result, data.dismissAt, data.upcoming]);
     if (cue === lastCue) return;
     var entering = card.hidden || (hasSequence && data.roundId !== lastRound);
     lastCue = cue;
@@ -97,10 +102,20 @@
     phaseLabel.textContent = labelFor(data);
     title.textContent = data.name || "";
     prompt.textContent = data.prompt || "";
+    prompt.hidden = !data.prompt;
     options.hidden = !Array.isArray(data.options) || data.options.length !== 2;
     if (!options.hidden) {
       options.children[0].textContent = data.options[0];
       options.children[1].textContent = data.options[1];
+    }
+    upcoming.hidden = !isLineup;
+    if (isLineup) {
+      var titles = Array.isArray(data.upcoming) ? data.upcoming : [];
+      for (var index = 0; index < upcoming.children.length; index++) {
+        var row = upcoming.children[index];
+        row.hidden = !titles[index];
+        row.lastElementChild.textContent = titles[index] || "";
+      }
     }
     instruction.textContent = data.howToPlay || "";
     instruction.hidden = !data.howToPlay;
@@ -128,7 +143,8 @@
     }
 
     animateCue(entering, data);
-    if (data.phase === "result") hideTimer = setTimeout(function () { card.hidden = true; }, 12000);
+    var displayTime = isLineup ? lineupTime : data.phase === "result" ? 12000 : 0;
+    if (displayTime) hideTimer = setTimeout(function () { card.hidden = true; }, displayTime);
   }
 
   $overlay.on("afterhours.couple", show);
