@@ -17,6 +17,8 @@ const required = [
   "chaturbate/handlers/tip_received.js",
   "chaturbate/handlers/user_enter.js",
   "chaturbate/handlers/user_exit.js",
+  "chaturbate/overlays/couple-games.html",
+  "chaturbate/overlays/couple-games.js",
   "overlay/index.html",
   "overlay/overlay.js",
   "overlay/styles.css",

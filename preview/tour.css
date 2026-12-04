@@ -33,9 +33,8 @@ button:disabled{cursor:default;opacity:.62}
 .stage-brand strong{color:var(--pink)}
 .stage #couple-card{position:absolute;bottom:5%;right:3.5%;width:min(380px,56%);padding:12px 15px;font-size:clamp(.72rem,1.1vw,.98rem)}
 .stage #couple-title{font-size:clamp(1rem,1.6vw,1.5rem);line-height:1.15}
-.stage .couple-brand{font-size:.62rem}
+.stage .couple-top{font-size:.68em}
 .stage #couple-options{margin-block:4px 1px}
-.stage #couple-result{margin-top:5px}
 #idle-stage{position:absolute;bottom:6%;right:4%;display:grid;border-left:4px solid var(--pink);background:#1b1021e8;padding:10px 15px;border-radius:4px}
 #idle-stage span{font:650 .66rem var(--mono);color:var(--pink)}
 #idle-stage strong{font-size:1.05rem}

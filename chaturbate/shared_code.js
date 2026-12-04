@@ -5378,6 +5378,7 @@ var LBC = (function () {
   var TIMER = "lbc_couple_timer_";
   var RECOVER = "lbc_couple_recover";
   var OVERLAY = "afterhours.couple";
+  var phaseSeconds = { vote: 30, clues: 45, "host-a": 20, "host-b": 20, "final-vote": 20 };
   var order = Object.keys(decks);
 
   function read() {
@@ -5457,7 +5458,9 @@ var LBC = (function () {
   }
   function publish(round, announce) {
     var display = view(round);
-    LBC.runtime.emitOverlay(OVERLAY, display);
+    LBC.runtime.emitOverlay(OVERLAY, Object.assign({}, display, {
+      roundId: round.id, step: round.step, durationSeconds: phaseSeconds[round.phase] || 0
+    }));
     if (announce && round.phase !== "cancelled") LBC.notice(text(display));
     LBC.runtime.reloadPanel();
   }
@@ -5505,7 +5508,7 @@ var LBC = (function () {
     if (round.phase === "host-a") return change(round, "handoff", 0);
     if (round.phase === "host-b") {
       round.ballots = {};
-      return change(round, "final-vote", 20);
+      return change(round, "final-vote", phaseSeconds["final-vote"]);
     }
     return tally(round);
   }
@@ -5535,7 +5538,7 @@ var LBC = (function () {
     var round = {
       id: idStamp, game: id, index: index, cursors: cursor, step: 0,
       active: true, phase: id === "black-envelope" ? "clues" : "vote",
-      endsAt: now() + (id === "black-envelope" ? 45 : 30),
+      endsAt: now() + (id === "black-envelope" ? phaseSeconds.clues : phaseSeconds.vote),
       clues: 1, entered: {}, ballots: {},
       lineup: readLineup(previous).slice(useLineup ? 1 : 0)
     };
@@ -5575,7 +5578,8 @@ var LBC = (function () {
       round.clues++;
       if (save(round)) publish(round, true);
     } else if (action === "next" && (round.phase === "ready" || round.phase === "handoff")) {
-      change(round, round.phase === "ready" ? "host-a" : "host-b", 20);
+      var nextPhase = round.phase === "ready" ? "host-a" : "host-b";
+      change(round, nextPhase, phaseSeconds[nextPhase]);
     } else LBC.operatorNotice("That action is unavailable in this phase. Use !game to check the current round.");
   }
 

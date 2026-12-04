@@ -3,6 +3,10 @@
   var root = document.getElementById("afterdark-overlay");
   if (!root || root.dataset.initialized === "true") return;
   root.dataset.initialized = "true";
+  var params = new URLSearchParams(window.location.search);
+  var nativeGames = params.get("nativeGames") === "1";
+  var demo = params.get("demo") === "1";
+  root.toggleAttribute("data-native-games", nativeGames);
 
   var $ = function (id) { return document.getElementById(id); };
   var eventTimer = null;
@@ -25,7 +29,7 @@
   }
   function render() {
     document.querySelector(".goal-cell").hidden = state.goal.enabled === false;
-    document.querySelector(".activity-cell").hidden = state.activity.enabled === false;
+    document.querySelector(".activity-cell").hidden = nativeGames || state.activity.enabled === false;
     document.querySelector(".community-cell").hidden = state.community.enabled === false;
     $("goal-title").textContent = state.goal.title;
     $("goal-detail").textContent = state.goal.detail;
@@ -190,6 +194,7 @@
   function applyEvent(message) {
     if (!message || typeof message !== "object") return;
     var type = safeText(message.type, "", 40).toLowerCase();
+    if (nativeGames && /^(activity|game_(start|update|round|results|end|reveal|state))$/.test(type)) return;
     var data = message.data && typeof message.data === "object" ? message.data : message;
 
     if (type === "overlay_settings") {
@@ -268,7 +273,6 @@
     $("connection-state").style.color = connected ? "rgba(166,255,53,.82)" : "rgba(232,229,237,.48)";
   }
   function connect() {
-    var params = new URLSearchParams(window.location.search);
     var endpoint = params.get("ws");
     var token = params.get("token");
     if (!endpoint) {
@@ -294,7 +298,7 @@
     retryTimer = setTimeout(connect, 4000);
   }
 
-  var demo = new URLSearchParams(window.location.search).get("demo") === "1";
+  $("connection-state").hidden = nativeGames && !demo && params.get("debug") !== "1";
   if (demo) {
     $("demo-tools").hidden = false;
     $("demo-tools").addEventListener("click", function (event) {

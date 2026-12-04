@@ -51,3 +51,7 @@ The current suite plays all four new games through native handlers and checks ar
 ## Media claims and lineup
 
 The 62-scenario suite checks free-play funding, private claims, host-only review, undelivered refunds after restart, retry protection, and retained requests after a shelf edit. Lineup cases check exact prompt selection, active-round protection, private prompt numbers, and a failed start preserving its queued slot. The browser rehearsal uses demo content and host fulfillment actions. Confirm platform behavior in Testbed before using these features in the live room.
+
+## Broadcast effects
+
+The simulator checks phase duration, overlay resend after restart, and clue progress without changing the deadline. Chromium rehearsal checks the native overlay alongside the relay at 720p and 1080p, the tour on a phone-sized viewport, reduced motion, resend without a second entrance, and old cue rejection. It also verifies that the relay continues showing tip alerts in the paired scene and that its game window is available with the default URL. Verify the native events and both browser sources together in the Chaturbate [Testbed rehearsal](STREAM_REHEARSAL.md).

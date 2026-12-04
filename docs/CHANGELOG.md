@@ -1,5 +1,10 @@
 # Changelog
 
+## AFTERHOURS broadcast effects
+
+- Added phase labels, a deadline-driven countdown line, a clear Host B handoff, and separate motion cues for a tally, a couple reveal, and an opened envelope. Animation stays inside the card and respects reduced motion.
+- Added a relay source mode for pairing the native game card with the existing alerts and room rail in one OBS scene.
+
 ## Media rewards and tonight’s lineup
 
 - Added video and photo-album offers, private viewer claim status, and a host queue for approvals, delivery tracking, and refundable undelivered requests.

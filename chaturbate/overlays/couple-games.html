@@ -1,28 +1,88 @@
 <style>
   html, body { margin: 0; background: transparent; }
   #couple-card {
-    position: fixed; right: 4%; bottom: 8%; width: min(400px, 82vw);
-    box-sizing: border-box; padding: 18px 21px; border: 1px solid #ff55c7;
-    border-left: 5px solid #ff55c7; border-radius: 10px; background: rgba(12, 10, 15, .96);
-    color: #fff5fb; font: 500 1rem/1.4 system-ui, sans-serif;
-    box-shadow: 0 8px 38px #140416b0;
+    --couple-pink: #ff55c7;
+    --couple-acid: #a6ff35;
+    --couple-accent: var(--couple-pink);
+    position: fixed;
+    right: var(--couple-right, 4%);
+    bottom: var(--couple-bottom, max(8%, min(20vh, 155px)));
+    width: min(clamp(390px, 34vw, 540px), 88vw);
+    box-sizing: border-box;
+    padding: .7em .88em .8em;
+    overflow: hidden;
+    isolation: isolate;
+    pointer-events: none;
+    border: 1px solid rgba(255, 85, 199, .6);
+    border-left: .23em solid var(--couple-accent);
+    border-radius: 5px;
+    background: linear-gradient(130deg, rgba(12, 8, 13, .98), rgba(35, 13, 28, .97));
+    color: #fff5fb;
+    font: 500 clamp(.82rem, 1.26vw, 1.5rem)/1.32 system-ui, sans-serif;
+    box-shadow: 0 .6em 1.6em #0a030bc4;
+    overflow-wrap: anywhere;
   }
-  #couple-card[data-result] { border-left-color: #a6ff35; }
-  #couple-card[hidden], #couple-options[hidden] { display: none; }
-  .couple-brand { color: #ff55c7; text-transform: uppercase; font-size: .75rem; font-weight: 800; letter-spacing: .13em; }
-  #couple-title { font-weight: 800; font-size: 1.5rem; margin: 5px 0; }
+  #couple-card[data-phase="handoff"], #couple-card[data-phase="host-b"], #couple-card[data-phase="result"] {
+    --couple-accent: var(--couple-acid);
+    border-color: rgba(166, 255, 53, .58);
+    border-left-color: var(--couple-accent);
+  }
+  #couple-card[hidden], #couple-card [hidden] { display: none; }
+  .couple-top { position: relative; display: flex; gap: .65em; align-items: center; font-size: .65em; }
+  .couple-brand { margin-right: auto; color: var(--couple-pink); text-transform: uppercase; font-weight: 800; letter-spacing: .13em; }
+  #couple-phase { color: var(--couple-accent); font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+  #couple-clock { color: var(--couple-acid); font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2.6ch; text-align: right; }
+  #couple-card[data-urgent] #couple-clock { color: #fff5fb; }
+  #couple-time-track { height: max(2px, .12em); margin-top: .33em; background: #ffffff26; overflow: hidden; }
+  #couple-time-fill {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--couple-pink), var(--couple-acid));
+    transform: scaleX(var(--couple-time, 0));
+    transform-origin: left;
+    transition: transform .26s linear;
+  }
+  #couple-card[data-urgent] #couple-time-fill { background: var(--couple-pink); }
+  #couple-title { margin: .26em 0 .18em; font: 700 1.48em/1.08 Georgia, serif; }
   #couple-prompt { white-space: pre-line; }
-  #couple-result, #couple-clock { color: #a6ff35; font-weight: 750; }
-  #couple-clock { float: right; font-variant-numeric: tabular-nums; }
-  #couple-options { padding-left: 1.35rem; }
-  #couple-instruction { color: #e8c7df; margin-top: 7px; }
+  #couple-options { list-style-type: upper-alpha; margin: .38em 0 .15em; padding-left: 1.35em; }
+  #couple-options li { padding-left: .18em; }
+  #couple-options li + li { margin-top: .12em; }
+  #couple-options li::marker { color: var(--couple-pink); font-weight: 800; }
+  #couple-instruction { color: #efcde6; margin-top: .4em; font-size: .88em; }
+  #couple-result { color: var(--couple-acid); margin-top: .42em; font-weight: 750; }
+  #couple-card[data-phase="result"] #couple-result {
+    border-top: 1px solid rgba(166, 255, 53, .26);
+    padding-top: .36em;
+  }
+  #couple-flare {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    opacity: 0;
+    background: linear-gradient(105deg, transparent 15%, var(--couple-accent) 50%, transparent 85%);
+  }
+  #couple-card[data-game="he-said"][data-phase="result"] #couple-flare {
+    background: linear-gradient(90deg, var(--couple-accent), transparent 42% 58%, var(--couple-accent));
+  }
+  @media (max-width: 700px) {
+    #couple-card { bottom: var(--couple-bottom, 8%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #couple-time-fill { transition: none; }
+  }
 </style>
-<aside id="couple-card" hidden>
-  <span class="couple-brand">Afterdark Brotherhood</span>
-  <span id="couple-clock"></span>
-  <div id="couple-title"></div>
+<aside id="couple-card" aria-label="AFTERHOURS game" hidden>
+  <div id="couple-flare" aria-hidden="true"></div>
+  <div class="couple-top">
+    <span class="couple-brand">AFTERHOURS</span>
+    <span id="couple-phase"></span>
+    <span id="couple-clock" hidden></span>
+  </div>
+  <div id="couple-time-track" aria-hidden="true" hidden><span id="couple-time-fill"></span></div>
+  <h2 id="couple-title"></h2>
   <div id="couple-prompt"></div>
   <ol id="couple-options" type="A" hidden><li></li><li></li></ol>
-  <div id="couple-instruction"></div>
-  <div id="couple-result"></div>
+  <div id="couple-instruction" hidden></div>
+  <div id="couple-result" hidden></div>
 </aside>
