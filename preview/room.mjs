@@ -206,7 +206,7 @@ export function createRoom(native, { storage, clock = Date.now } = {}) {
     },
     leave(role) {
       if (!viewers.includes(role)) return;
-      run("user_exit", { role });
+      run("user_leave", { role });
       add(role + " left the simulated room.");
       persist();
     },

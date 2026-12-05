@@ -25,6 +25,7 @@ const anonTip = normalizeChaturbateEvent(event("tip", {
 assert.doesNotMatch(anonTip.data.title, /SECRET/i);
 
 assert.equal(normalizeChaturbateEvent(event("userEnter", { user: { username: "Arrival" } })).type, "viewer");
+assert.equal(normalizeChaturbateEvent(event("userEnter", {})), null);
 assert.equal(normalizeChaturbateEvent(event("userLeave", { user: { username: "Exit" } })).type, "notification");
 assert.equal(normalizeChaturbateEvent(event("follow", { user: { username: "Follower" } })).type, "notification");
 assert.equal(normalizeChaturbateEvent(event("fanclubJoin", { user: { username: "Member" } })).type, "vip");
@@ -53,6 +54,7 @@ for (const [message, game] of commands) {
   const result = normalizeChaturbateEvent(chat(message));
   assert.equal(result.type, "notification", message);
   assert.equal(result.data.eyebrow, game, message);
+  assert.equal(result.data.kind, "game_entry", message);
   const submittedText = message.includes(" ") ? message.slice(message.indexOf(" ") + 1) : "";
   if (submittedText) {
     const publicCopy = (result.data.title + " " + result.data.message).toLowerCase();

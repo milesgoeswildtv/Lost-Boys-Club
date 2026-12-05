@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 const scriptNames = [
   "app_start", "app_stop", "broadcast_panel_update", "callback",
-  "chat_message", "tip_received", "user_enter", "user_exit"
+  "chat_message", "tip_received", "user_enter", "user_leave"
 ];
 
 export async function readNativeSource() {

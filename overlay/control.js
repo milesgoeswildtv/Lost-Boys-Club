@@ -40,7 +40,7 @@ function renderHealth(data){
   ["Operator publishing",operator,operator?"Configured":"Missing"],
   ["Stream overlay session",overlay,clients+" connected client"+(clients===1?"":"s")]
  ];
- var target=$("readinessList");if(target)target.innerHTML=rows.map(function(row){return '<div class="status-row"><span class="status-name"><i class="mini-dot '+(row[1]?"good":"bad")+'"></i>'+row[0]+'</span><span class="status-detail">'+row[2]+'</span></div>'}).join("");
+ var target=$("readinessList");if(target)target.innerHTML=rows.map(function(row){return '<div class="status-row"><span class="status-name"><i class="mini-dot '+(row[1]?"good":"bad")+'"></i>'+escapeHtml(row[0])+'</span><span class="status-detail">'+escapeHtml(row[2])+'</span></div>'}).join("");
  setText("connectionTag",operator?"OPERATOR CONFIGURED":"OPERATOR NOT CONFIGURED");
  setText("diagTag",data&&data.ok?"HEALTH RECEIVED":"NO DATA");
  var diag=$("diagList");if(diag)diag.innerHTML=[
@@ -51,7 +51,7 @@ function renderHealth(data){
   ["Connected overlays",String(clients)],
   ["Consecutive failures",String(failures)],
   ["Last error",feed.lastError||"None"]
- ].map(function(row){return '<div class="status-row"><span class="status-name">'+row[0]+'</span><span class="status-detail">'+row[1]+'</span></div>'}).join("");
+ ].map(function(row){return '<div class="status-row"><span class="status-name">'+escapeHtml(row[0])+'</span><span class="status-detail">'+escapeHtml(row[1])+'</span></div>'}).join("");
 }
 async function checkHealth(showToast){
  if(healthBusy)return latestHealth;

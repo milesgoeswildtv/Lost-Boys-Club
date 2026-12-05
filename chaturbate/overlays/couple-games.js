@@ -135,11 +135,14 @@
       clock.textContent = seconds + "s";
       fill.style.setProperty("--couple-time", Math.min(1, remaining / duration));
       card.toggleAttribute("data-urgent", seconds > 0 && seconds <= 5);
-      if (!remaining) clearInterval(countdown);
+      if (!remaining) {
+        clearInterval(countdown);
+        hideTimer = setTimeout(function () { card.hidden = true; }, 5000);
+      }
     }
     if (timed) {
+      countdown = setInterval(tick, 250);
       tick();
-      if (deadline > Date.now()) countdown = setInterval(tick, 250);
     }
 
     animateCue(entering, data);

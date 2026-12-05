@@ -196,6 +196,7 @@
     var type = safeText(message.type, "", 40).toLowerCase();
     if (nativeGames && /^(activity|game_(start|update|round|results|end|reveal|state))$/.test(type)) return;
     var data = message.data && typeof message.data === "object" ? message.data : message;
+    if (nativeGames && type === "notification" && (data.kind === "game_entry" || data.message === "A player submission was received.")) return;
 
     if (type === "overlay_settings") {
       popupSettings = data && typeof data === "object" ? data : null;

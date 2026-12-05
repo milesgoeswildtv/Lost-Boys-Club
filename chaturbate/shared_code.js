@@ -206,6 +206,7 @@ var LBC = (function () {
       "You have " + GAME_SECONDS + " seconds. No tips, entry fees, or purchases required.\n" +
       "Let's see who has at least one functioning brain cell."
     );
+    LBC.runtime.reloadPanel();
   }
 
   function recordGuessResult(game) {
@@ -417,14 +418,6 @@ var LBC = (function () {
     }
   }
 
-  function onTip(tokens, isAnon, username) {
-    // Tips are acknowledged, never treated as paid game entry or a wager.
-    var safe = isAnon ? "A generous mystery human" : cleanName(username);
-    if (Number(tokens) > 0) {
-      notice("🖤 " + safe + " tossed " + Number(tokens) + " tokens into the brotherhood. Much appreciated. No game advantage attached.");
-    }
-  }
-
   function panelData() {
     var game = getGame();
     var records = getRecords();
@@ -446,7 +439,6 @@ var LBC = (function () {
     onUserEnter: welcome,
     onCallback: onCallback,
     recoverGuessGame: recoverGuessGame,
-    onTip: onTip,
     panelData: panelData,
     notice: notice
   };
@@ -475,25 +467,32 @@ var LBC = (function () {
     retentionEnabled: true, retentionPublicRecognition: true,
     retentionFirstVisitMessage: true, retentionReturnRecognition: true,
     retentionMilestoneRecognition: true, retentionAnniversaryRecognition: true,
-    gameOneWordStoryEnabled: true, gameAfterdarkDareDeckEnabled: true, gameCaptionClashEnabled: true
+    gameOneWordStoryEnabled: true, gameAfterdarkDareDeckEnabled: true, gameCaptionClashEnabled: true,
+    tipMenuRequestsEnabled: true
   };
-  function readControlSettings() {
+  function readControlSettings(strict) {
     try {
-      var raw = LBC.runtime.kvGet(CONTROL_SETTINGS_KEY, "");
-      var value = raw ? JSON.parse(raw) : {};
-      return value && typeof value === "object" && !Array.isArray(value) ? value : {};
-    } catch (err) { return {}; }
+      var value = JSON.parse(LBC.runtime.kvRead(CONTROL_SETTINGS_KEY, "{}"));
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid control settings");
+      return value;
+    } catch (err) {
+      if (strict) throw err;
+      return {};
+    }
   }
   LBC.getSetting = function (name, fallback) {
-    var custom = readCustomizations();
-    if (Object.prototype.hasOwnProperty.call(CUSTOMIZATION_LIMITS, name) && Object.prototype.hasOwnProperty.call(custom, name)) return custom[name];
+    if (Object.prototype.hasOwnProperty.call(CUSTOMIZATION_LIMITS, name)) {
+      var custom = readCustomizations();
+      if (Object.prototype.hasOwnProperty.call(custom, name)) return custom[name];
+    }
     var overrides = readControlSettings();
     if (Object.prototype.hasOwnProperty.call(overrides, name)) return overrides[name];
     return LBC.runtime.getSetting(name, fallback);
   };
   LBC.setControlSetting = function (name, value) {
     if (!Object.prototype.hasOwnProperty.call(CONTROL_SETTING_ALLOWLIST, name) || typeof value !== "boolean") return false;
-    var overrides = readControlSettings();
+    var overrides;
+    try { overrides = readControlSettings(true); } catch (err) { return false; }
     overrides[name] = value;
     if (LBC.runtime.kvSet(CONTROL_SETTINGS_KEY, JSON.stringify(overrides)) === false) return false;
     LBC.runtime.reloadPanel();
@@ -530,6 +529,73 @@ var LBC = (function () {
   };
 }());
 
+/* Direct tips share the existing support totals, menu, room goal, and VIP storage. */
+LBC.tipSupport = (function () {
+  "use strict";
+
+  var KEY = "lbc_m2_tip_stats";
+  var ACK_COOLDOWN_SECONDS = 45;
+
+  function read() {
+    var stats = JSON.parse(LBC.runtime.kvRead(KEY, "{}"));
+    if (!stats || typeof stats !== "object" || Array.isArray(stats)) throw new Error("Invalid support totals");
+    return {
+      totalTokens: Math.max(0, Number(stats.totalTokens) || 0),
+      tipCount: Math.max(0, Number(stats.tipCount) || 0),
+      largestTokens: Math.max(0, Number(stats.largestTokens) || 0),
+      largestName: String(stats.largestName || "").replace(/[^a-zA-Z0-9_ -]/g, "").slice(0, 25)
+    };
+  }
+
+  function record(tokens, name) {
+    var stats;
+    try { stats = read(); } catch (err) { return false; }
+    stats.totalTokens += tokens;
+    stats.tipCount++;
+    if (tokens > stats.largestTokens) {
+      stats.largestTokens = tokens;
+      stats.largestName = name;
+    }
+    return LBC.runtime.kvSet(KEY, JSON.stringify(stats)) === true;
+  }
+
+  function show(username) {
+    var stats;
+    try { stats = read(); } catch (err) {
+      LBC.notice("Room support totals are temporarily unavailable.", { toUsername: username });
+      return;
+    }
+    LBC.notice("🖤 AFTERDARK BROTHERHOOD — ROOM SUPPORT\n" +
+      "Total support: " + stats.totalTokens + " tokens\n" +
+      "Tips received: " + stats.tipCount + "\n" +
+      "Biggest single tip: " + stats.largestTokens + " tokens" +
+      (stats.largestTokens && stats.largestName ? " — " + stats.largestName : ""));
+  }
+
+  function receive(username, tip) {
+    var tokens = Number(tip.tokens);
+    if (!Number.isSafeInteger(tokens) || tokens < 1) return;
+    var anonymous = Boolean(tip.isAnon);
+    var user = String(username || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 25);
+    var name = anonymous ? "Anonymous supporter" : user || "A room supporter";
+    if (record(tokens, name)) LBC.processRoomGoalTip(tokens);
+    else LBC.operatorNotice("This tip could not be added to the app's support totals. Check the Chaturbate tip record before calling the goal.");
+    if (LBC.analytics) LBC.analytics.recordTip(tokens, name, anonymous);
+    if (LBC.vip && !anonymous && user) LBC.vip.recordTip(user, tokens, tip.id || tip.eventId || tip.event_id || "");
+    LBC.tipMenu.notifyRequest(tokens, name);
+
+    var ackKey = "lbc_m2_tip_ack_" + (anonymous ? "anonymous" : name.toLowerCase());
+    var now = Math.floor(Date.now() / 1000);
+    var last = Number(LBC.runtime.kvGet(ackKey, "0")) || 0;
+    if (LBC.getSetting("tipAcknowledgmentEnabled", true) !== false && now - last >= ACK_COOLDOWN_SECONDS &&
+        LBC.runtime.kvSet(ackKey, String(now), ACK_COOLDOWN_SECONDS) === true) {
+      LBC.notice("🖤 " + (anonymous ? "A mystery supporter" : name) + " sent " + tokens + " tokens into the brotherhood. We feel that heat.");
+    }
+  }
+
+  return { receive: receive, show: show };
+}());
+
 /*
  * AFTERDARK BROTHERHOOD — ADVANCED GOAL ENGINE
  * Multi-stage, timed, resumable goals with milestones and token carryover.
@@ -540,7 +606,6 @@ var LBC = (function () {
   var KEY = "lbc_m2_room_goal";
   var STATS = "lbc_m2_tip_stats";
   var TIMER = "ab_goal_deadline";
-  var DEFAULTS = [25, 50, 75, 100];
   function milestoneDefaults() {
     var marks = [];
     if (LBC.getSetting("goalMilestone25Enabled", true) !== false) marks.push(25);
@@ -567,7 +632,7 @@ var LBC = (function () {
     return Number.isInteger(n) && n >= min && n <= max ? n : null;
   }
   function read() {
-    var g = json(KEY, {});
+    var g = json(KEY, {}) || {};
     return {
       version: 3,
       target: Math.max(0, Number(g.target) || 0),
@@ -576,6 +641,7 @@ var LBC = (function () {
       active: g.active === true,
       paused: g.paused === true,
       pausedTotal: Math.max(0, Number(g.pausedTotal) || 0),
+      endedTotal: Number.isFinite(g.endedTotal) ? Math.max(0, g.endedTotal) : null,
       completed: g.completed === true,
       milestones: Array.isArray(g.milestones) && g.milestones.length ? g.milestones : milestoneDefaults(),
       reached: g.reached && typeof g.reached === "object" ? g.reached : {},
@@ -589,10 +655,15 @@ var LBC = (function () {
       repeatCount: Math.max(0, Number(g.repeatCount) || 0)
     };
   }
-  function save(g) {
+  function save(g, reschedule) {
     g.version = 3;
-    LBC.runtime.kvSet(KEY, JSON.stringify(g));
+    if (LBC.runtime.kvSet(KEY, JSON.stringify(g)) !== true) {
+      LBC.operatorNotice("Could not save the room goal. Try again.");
+      return false;
+    }
+    if (reschedule) scheduleTimer(g);
     LBC.runtime.reloadPanel();
+    return true;
   }
   function cancelTimer() { LBC.runtime.cancelCallback(TIMER); }
   function scheduleTimer(g) {
@@ -603,7 +674,8 @@ var LBC = (function () {
   }
   function progress(g) {
     if (!g || !g.target) return null;
-    var earned = Math.max(0, total() - g.startTotal);
+    var current = g.paused ? g.pausedTotal : !g.active && g.endedTotal !== null ? g.endedTotal : total();
+    var earned = Math.max(0, current - g.startTotal);
     return { earned: earned, shown: Math.min(earned, g.target), percent: Math.min(100, Math.floor(earned / g.target * 100)), overflow: Math.max(0, earned - g.target) };
   }
   function activate(g, target, title, durationMinutes, carry) {
@@ -611,6 +683,7 @@ var LBC = (function () {
     g.title = cleanTitle(title);
     g.startTotal = Math.max(0, total() - Math.max(0, carry || 0));
     g.active = true;
+    g.endedTotal = null;
     g.paused = false;
     g.pausedTotal = 0;
     g.completed = false;
@@ -618,7 +691,6 @@ var LBC = (function () {
     g.durationMinutes = integer(durationMinutes, 1, 1440);
     g.remainingMs = g.durationMinutes ? g.durationMinutes * 60000 : 0;
     g.deadlineAt = g.durationMinutes ? Date.now() + g.remainingMs : 0;
-    scheduleTimer(g);
   }
   function timerLabel(g) {
     if (!g.durationMinutes) return "UNTIMED";
@@ -639,57 +711,65 @@ var LBC = (function () {
     var next = g.queue.shift();
     if (next) {
       activate(g, Number(next.target), next.title, next.durationMinutes, g.carryover ? carry : 0);
-      LBC.notice("🏁 NEXT STAGE: " + g.title + " · " + g.target + " tokens" + (g.durationMinutes ? " · " + g.durationMinutes + "m" : "") +
-        (carry && g.carryover ? " · " + carry + " overflow tokens carried forward." : "") + " Progress starts now.");
-      return true;
+      return "🏁 NEXT STAGE: " + g.title + " · " + g.target + " tokens" + (g.durationMinutes ? " · " + g.durationMinutes + "m" : "") +
+        (carry && g.carryover ? " · " + carry + " overflow tokens carried forward." : "") + " Progress starts now.";
     }
     if (g.repeat) {
       var oldTarget = g.target, oldTitle = g.title, oldDuration = g.durationMinutes;
       g.repeatCount += 1;
       activate(g, oldTarget, oldTitle, oldDuration, g.carryover ? carry : 0);
-      LBC.notice("🔁 GOAL RESTARTED: " + g.title + " · round " + (g.repeatCount + 1) + (carry && g.carryover ? " · " + carry + " overflow carried forward." : ""));
-      return true;
+      return "🔁 GOAL RESTARTED: " + g.title + " · round " + (g.repeatCount + 1) + (carry && g.carryover ? " · " + carry + " overflow carried forward." : "");
     }
-    return false;
+    return "";
   }
-  function complete(g, carry, reason) {
+  function complete(g, carry, reason, endTotal) {
     g.active = false;
+    g.endedTotal = endTotal;
     g.paused = false;
     g.completed = reason === "reached";
     g.deadlineAt = 0;
     g.remainingMs = 0;
     g.pausedTotal = 0;
     g.lastCompleted = { title: g.title, target: g.target, at: Date.now(), reason: reason };
-    cancelTimer();
-    if (reason === "reached") LBC.notice("🏁 GOAL REACHED — " + g.title + " · " + g.target + " tokens. Thank you.");
-    else LBC.notice("⌛ GOAL TIME EXPIRED — " + g.title + ". The target was not reached.");
-    if (!startNext(g, carry)) save(g);
-    else save(g);
+    var message = reason === "reached" ? "🏁 GOAL REACHED — " + g.title + " · " + g.target + " tokens. Thank you." :
+      "⌛ GOAL TIME EXPIRED — " + g.title + ". The target was not reached.";
+    var nextMessage = startNext(g, carry);
+    if (!save(g, true)) {
+      if (reason === "expired") LBC.runtime.createCallback(TIMER, 5, false);
+      return;
+    }
+    LBC.notice(message);
+    if (nextMessage) LBC.notice(nextMessage);
   }
   LBC.handleRoomGoalCommand = function (raw, isOwner) {
-    var body = String(raw || "").trim(), low = body.toLowerCase(), match, g = read();
+    var body = String(raw || "").trim(), low = body.toLowerCase(), match;
     if (low === "!goal") { status(); return; }
-    if (!isOwner || low.indexOf("/ab goal") !== 0) return;
+    if (!isOwner || !/^\/ab goal(?:\s|$)/.test(low)) return;
+    var g = read();
 
     if ((match = body.match(/^\/ab goal\s+timed\s+([1-9][0-9]{0,6})\s+([1-9][0-9]{0,3})\s+(.+)$/i))) {
       var timedTarget = integer(match[1], 1, 9999999), minutes = integer(match[2], 1, 1440);
       if (!timedTarget || !minutes) { LBC.notice("Timed goals allow 1–9,999,999 tokens and 1–1,440 minutes."); return; }
-      activate(g, timedTarget, match[3], minutes, 0); save(g);
+      activate(g, timedTarget, match[3], minutes, 0);
+      if (!save(g, true)) return;
       LBC.notice("⏱️ TIMED GOAL LIVE: " + g.title + " · " + g.target + " tokens · " + minutes + " minutes."); return;
     }
     if ((match = body.match(/^\/ab goal(?:\s+set)?\s+([1-9][0-9]{0,6})(?:\s+(.+))?$/i))) {
-      activate(g, Number(match[1]), match[2], defaultGoalDuration(), 0); save(g);
+      activate(g, Number(match[1]), match[2], defaultGoalDuration(), 0);
+      if (!save(g, true)) return;
       LBC.notice("🏁 Goal started: " + g.title + " · " + g.target + " tokens."); return;
     }
     if ((match = body.match(/^\/ab goal queue\s+timed\s+([1-9][0-9]{0,6})\s+([1-9][0-9]{0,3})\s+(.+)$/i))) {
       var qt = integer(match[1], 1, 9999999), qm = integer(match[2], 1, 1440);
       if (!qt || !qm || g.queue.length >= 10) { LBC.notice("Queued timed goal invalid or queue full (10 max)."); return; }
-      g.queue.push({ target: qt, durationMinutes: qm, title: cleanTitle(match[3]) }); save(g);
+      g.queue.push({ target: qt, durationMinutes: qm, title: cleanTitle(match[3]) });
+      if (!save(g)) return;
       LBC.notice("Queued timed stage #" + g.queue.length + ": " + cleanTitle(match[3]) + " · " + qt + " tokens · " + qm + "m."); return;
     }
     if ((match = body.match(/^\/ab goal queue\s+([1-9][0-9]{0,6})(?:\s+(.+))?$/i))) {
       if (g.queue.length >= 10) { LBC.notice("Goal queue is full (10)."); return; }
-      g.queue.push({ target: Number(match[1]), durationMinutes: defaultGoalDuration(), title: cleanTitle(match[2]) }); save(g);
+      g.queue.push({ target: Number(match[1]), durationMinutes: defaultGoalDuration(), title: cleanTitle(match[2]) });
+      if (!save(g)) return;
       LBC.notice("Queued stage #" + g.queue.length + ": " + g.queue[g.queue.length - 1].title + "."); return;
     }
     if (low === "/ab goal queue list") {
@@ -697,7 +777,7 @@ var LBC = (function () {
         return (i + 1) + ". " + item.title + " — " + item.target + " tokens" + (item.durationMinutes ? " · " + item.durationMinutes + "m" : "");
       }).join("\n") : "No queued goals."); return;
     }
-    if (low === "/ab goal queue clear") { g.queue = []; save(g); LBC.notice("Goal queue cleared."); return; }
+    if (low === "/ab goal queue clear") { g.queue = []; if (save(g)) LBC.notice("Goal queue cleared."); return; }
     if ((match = low.match(/^\/ab goal milestones\s+(.+)$/))) {
       var parts = match[1].split(/[,\s]+/), marks = [];
       for (var i = 0; i < parts.length; i++) {
@@ -708,43 +788,55 @@ var LBC = (function () {
       if (marks.indexOf(100) < 0) marks.push(100);
       marks.sort(function (a, b) { return a - b; });
       if (marks.length > 10) { LBC.notice("Choose up to 10 milestone percentages."); return; }
-      g.milestones = marks; g.reached = {}; save(g);
+      g.milestones = marks; g.reached = {};
+      if (!save(g)) return;
       LBC.notice("Milestones set: " + marks.join("% · ") + "%."); return;
     }
     if ((match = low.match(/^\/ab goal extend\s+([1-9][0-9]{0,6})$/))) {
       if (!g.active) { LBC.notice("No active goal to extend."); return; }
       g.target += Number(match[1]);
       if (g.completed) g.completed = false;
-      save(g); LBC.notice("Goal extended. New target: " + g.target + " tokens."); return;
+      if (save(g)) LBC.notice("Goal extended. New target: " + g.target + " tokens.");
+      return;
     }
     if (low === "/ab goal pause") {
       if (!g.active) { LBC.notice("No active goal to pause."); return; }
       if (g.paused) { LBC.notice("The room goal is already paused."); return; }
       g.paused = true; g.pausedTotal = total();
-      if (g.deadlineAt) { g.remainingMs = Math.max(0, g.deadlineAt - Date.now()); g.deadlineAt = 0; cancelTimer(); }
-      save(g); LBC.notice("Goal paused. Tips and timer are frozen until resumed."); return;
+      if (g.deadlineAt) { g.remainingMs = Math.max(0, g.deadlineAt - Date.now()); g.deadlineAt = 0; }
+      if (save(g, true)) LBC.notice("Goal paused. Tips and timer are frozen until resumed.");
+      return;
     }
     if (low === "/ab goal resume") {
       if (!g.active) { LBC.notice("No active goal to resume."); return; }
       if (!g.paused) { LBC.notice("The goal is not paused."); return; }
       g.startTotal += Math.max(0, total() - g.pausedTotal);
       g.pausedTotal = 0; g.paused = false;
-      if (g.durationMinutes) { g.deadlineAt = Date.now() + Math.max(1000, g.remainingMs); scheduleTimer(g); }
-      save(g); LBC.notice("Goal resumed. Tips received during the pause were excluded."); return;
+      if (g.durationMinutes) g.deadlineAt = Date.now() + Math.max(1000, g.remainingMs);
+      if (save(g, true)) LBC.notice("Goal resumed. Tips received during the pause were excluded.");
+      return;
     }
     if (low === "/ab goal reset") {
       if (!g.target) { LBC.notice("Set a goal first."); return; }
-      activate(g, g.target, g.title, g.durationMinutes, 0); save(g); LBC.notice("Goal reset to 0 / " + g.target + (g.durationMinutes ? " · timer restarted." : ".")); return;
+      activate(g, g.target, g.title, g.durationMinutes, 0);
+      if (save(g, true)) LBC.notice("Goal reset to 0 / " + g.target + (g.durationMinutes ? " · timer restarted." : "."));
+      return;
     }
     if (low === "/ab goal off") {
+      if (g.active || g.endedTotal === null) g.endedTotal = g.paused ? g.pausedTotal : total();
       g.active = false; g.paused = false; g.pausedTotal = 0; g.deadlineAt = 0; g.remainingMs = 0; g.completed = false;
-      cancelTimer(); save(g); LBC.notice("Current goal switched off. Queued stages preserved."); return;
+      if (save(g, true)) LBC.notice("Current goal switched off. Queued stages preserved.");
+      return;
     }
     if ((match = low.match(/^\/ab goal carryover\s+(on|off)$/))) {
-      g.carryover = match[1] === "on"; save(g); LBC.notice("Goal overflow carryover " + (g.carryover ? "enabled." : "disabled.")); return;
+      g.carryover = match[1] === "on";
+      if (save(g)) LBC.notice("Goal overflow carryover " + (g.carryover ? "enabled." : "disabled."));
+      return;
     }
     if ((match = low.match(/^\/ab goal repeat\s+(on|off)$/))) {
-      g.repeat = match[1] === "on"; save(g); LBC.notice("Automatic repeat " + (g.repeat ? "enabled." : "disabled.") + "."); return;
+      g.repeat = match[1] === "on";
+      if (save(g)) LBC.notice("Automatic repeat " + (g.repeat ? "enabled." : "disabled.") + ".");
+      return;
     }
     if (low === "/ab goal time") {
       LBC.notice(g.durationMinutes ? "Goal timer: " + timerLabel(g) + "." : "This goal has no time limit."); return;
@@ -757,17 +849,23 @@ var LBC = (function () {
     if (!(Number(tokens) > 0)) return;
     var g = read();
     if (!g.active || g.paused) return;
+    if (g.deadlineAt && g.deadlineAt <= Date.now()) {
+      complete(g, 0, "expired", Math.max(0, total() - Number(tokens)));
+      return;
+    }
     var p = progress(g);
     if (!p) return;
+    if (p.percent >= 100) { complete(g, p.overflow, "reached", total()); return; }
+    var milestone = 0;
     g.milestones.forEach(function (mark) {
       var key = String(mark);
       if (p.percent >= mark && !g.reached[key]) {
         g.reached[key] = true;
-        if (mark !== 100) LBC.notice("🏚️ " + g.title + " reached " + mark + "% · " + p.shown + " / " + g.target + " tokens.");
+        milestone = Math.max(milestone, mark);
       }
     });
-    if (p.percent >= 100) { complete(g, p.overflow, "reached"); return; }
-    save(g);
+    if (!milestone) { LBC.runtime.reloadPanel(); return; }
+    if (save(g)) LBC.notice(g.title + " reached " + milestone + "% · " + p.shown + " / " + g.target + " tokens.");
   };
 
   LBC.processRoomGoalCallback = function (label) {
@@ -776,8 +874,7 @@ var LBC = (function () {
     if (!g.active || g.paused || !g.deadlineAt) return;
     var remaining = g.deadlineAt - Date.now();
     if (remaining > 0) { scheduleTimer(g); return; }
-    var p = progress(g);
-    complete(g, 0, "expired");
+    complete(g, 0, "expired", total());
   };
 
   LBC.resumeRoomGoalTimer = function () {
@@ -1291,7 +1388,7 @@ var LBC = (function () {
 
 /*
  * AFTERDARK BROTHERHOOD — Configurable Tip Menu
- * Informational display only.
+ * Viewer menu and opt-in owner notices for exact-price requests.
  */
 (function () {
   "use strict";
@@ -1301,20 +1398,11 @@ var LBC = (function () {
   var MAX_LABEL_LENGTH = 70;
 
   function readMenu() {
-    try {
-      var raw = LBC.runtime.kvGet(MENU_KEY, "");
-      var parsed = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(parsed)) return [];
-      return parsed.filter(function (item) {
-        return item && Number(item.amount) > 0 && String(item.label || "").trim();
-      }).slice(0, MAX_ITEMS);
-    } catch (err) {
-      return [];
-    }
-  }
-
-  function saveMenu(items) {
-    LBC.runtime.kvSet(MENU_KEY, JSON.stringify(items));
+    var parsed = JSON.parse(LBC.runtime.kvRead(MENU_KEY, "[]"));
+    if (!Array.isArray(parsed)) throw new Error("Invalid tip menu");
+    return parsed.filter(function (item) {
+      return item && Number.isSafeInteger(Number(item.amount)) && Number(item.amount) > 0 && cleanLabel(item.label);
+    }).slice(0, MAX_ITEMS);
   }
 
   function cleanLabel(value) {
@@ -1325,12 +1413,11 @@ var LBC = (function () {
       .slice(0, MAX_LABEL_LENGTH);
   }
 
-  function showMenu() {
-    if (LBC.getSetting("tipMenuDisplayEnabled", true) === false) { LBC.notice("The informational tip menu is currently disabled."); return; }
-    var items = readMenu();
+  function showMenu(items, to) {
+    if (LBC.getSetting("tipMenuDisplayEnabled", true) === false) { LBC.notice("The tip menu is currently closed.", to); return; }
 
     if (!items.length) {
-      LBC.notice("🏚️ The AFTERDARK BROTHERHOOD tip menu is empty.");
+      LBC.notice("The AFTERDARK BROTHERHOOD tip menu is empty.", to);
       return;
     }
 
@@ -1341,19 +1428,57 @@ var LBC = (function () {
 
     var menuTitle = String(LBC.getSetting("tipMenuTitle", "AFTERDARK BROTHERHOOD — TIP MENU") || "AFTERDARK BROTHERHOOD — TIP MENU").replace(/[\r\n]/g, " ").slice(0, 70);
     var menuFooter = String(LBC.getSetting("tipMenuFooter", "Tips are voluntary. Menu items are requests, not guaranteed outcomes. No game access or advantage is tied to tipping.") || "").replace(/[\r\n]/g, " ").slice(0, 180);
-    LBC.notice("🖤 " + menuTitle + "\n" + lines.join("\n") + (menuFooter ? "\n\n" + menuFooter : ""));
+    LBC.notice("🖤 " + menuTitle + "\n" + lines.join("\n") + (menuFooter ? "\n\n" + menuFooter : ""), to);
   }
 
-  LBC.handleTipMenuCommand = function (rawBody, isOwner) {
+  function requestsEnabled() {
+    return LBC.getSetting("tipMenuDisplayEnabled", true) !== false && LBC.getSetting("tipMenuRequestsEnabled", false) === true;
+  }
+
+  LBC.tipMenu = {
+    dialog: function () {
+      if (!requestsEnabled()) return null;
+      var items;
+      try { items = readMenu(); } catch (err) { return null; }
+      return items.length ? {
+        label: "AFTERHOURS requests · enter the listed amount",
+        options: items.map(function (item) { return { label: Number(item.amount) + " tokens · " + cleanLabel(item.label) }; })
+      } : null;
+    },
+    notifyRequest: function (tokens, name) {
+      if (!requestsEnabled()) return;
+      var matches;
+      try { matches = readMenu().filter(function (item) { return Number(item.amount) === tokens; }); } catch (err) { return; }
+      if (matches.length === 1) LBC.operatorNotice("TIP MENU MATCH · " + tokens + " tokens from " + name + " · " + cleanLabel(matches[0].label));
+    }
+  };
+
+  LBC.handleTipMenuCommand = function (rawBody, isOwner, username) {
     var body = String(rawBody || "").trim();
     var lower = body.toLowerCase();
+    var viewerMenu = lower === "!tipmenu" || lower === "!menu";
+    if (!viewerMenu && (!isOwner || !/^\/ab menu(?:\s|$)/.test(lower))) return;
 
-    if (lower === "!tipmenu" || lower === "!menu") {
-      showMenu();
+    var toggle = lower.match(/^\/ab menu requests (on|off)$/);
+    if (toggle) {
+      var enabled = toggle[1] === "on";
+      if (LBC.setControlSetting("tipMenuRequestsEnabled", enabled)) {
+        LBC.operatorNotice("Tip menu requests " + (enabled ? "enabled." : "disabled."));
+      } else LBC.operatorNotice("Could not save the tip menu request setting.");
       return;
     }
 
-    if (!isOwner || lower.indexOf("/ab menu") !== 0) return;
+    var items;
+    try { items = readMenu(); } catch (err) {
+      LBC.notice("The tip menu is temporarily unavailable.", { toUsername: username });
+      return;
+    }
+    if (viewerMenu) { if (username) showMenu(items, { toUsername: username }); return; }
+
+    function saveAndConfirm(next, message) {
+      if (LBC.runtime.kvSet(MENU_KEY, JSON.stringify(next)) === true) LBC.operatorNotice(message);
+      else LBC.operatorNotice("Could not save the tip menu. Try again.");
+    }
 
     var addMatch = body.match(/^\/ab menu add ([1-9][0-9]{0,4}) (.{1,200})$/i);
 
@@ -1365,8 +1490,6 @@ var LBC = (function () {
         LBC.notice("Give the menu item a short label.");
         return;
       }
-
-      var items = readMenu();
 
       if (items.length >= MAX_ITEMS) {
         LBC.notice("The tip menu is full. Remove an item before adding another.");
@@ -1385,8 +1508,7 @@ var LBC = (function () {
         return a.amount - b.amount;
       });
 
-      saveMenu(items);
-      LBC.notice("Added: " + amount + " tokens — " + label + ". View with !tipmenu.");
+      saveAndConfirm(items, "Added: " + amount + " tokens — " + label + ". View with !tipmenu.");
       return;
     }
 
@@ -1394,33 +1516,29 @@ var LBC = (function () {
 
     if (removeMatch) {
       var removeIndex = Number(removeMatch[1]) - 1;
-      var current = readMenu();
-
-      if (removeIndex < 0 || removeIndex >= current.length) {
+      if (removeIndex < 0 || removeIndex >= items.length) {
         LBC.notice("That menu item number doesn't exist.");
         return;
       }
 
-      var removed = current.splice(removeIndex, 1)[0];
-      saveMenu(current);
-      LBC.notice("Removed: " + removed.amount + " tokens — " + cleanLabel(removed.label) + ".");
+      var removed = items.splice(removeIndex, 1)[0];
+      saveAndConfirm(items, "Removed: " + removed.amount + " tokens — " + cleanLabel(removed.label) + ".");
       return;
     }
 
     if (lower === "/ab menu clear") {
-      saveMenu([]);
-      LBC.notice("Tip menu cleared.");
+      saveAndConfirm([], "Tip menu cleared.");
       return;
     }
 
     if (lower === "/ab menu" || lower === "/ab menu show") {
-      showMenu();
+      showMenu(items);
       return;
     }
 
     LBC.notice(
       "Tip menu controls: /ab menu add 50 Song request · " +
-      "/ab menu remove 1 · /ab menu clear · /ab menu show. " +
+      "/ab menu remove 1 · /ab menu clear · /ab menu show · /ab menu requests on|off. " +
       "Viewers use !tipmenu."
     );
   };
@@ -2363,7 +2481,8 @@ var LBC = (function () {
     // Existing room systems receive the routed command, without new dispatchers.
     safeCall(originals.roomGoal, [routedBody, isOwner], "Room Goal");
     safeCall(originals.rewards, [routedBody, username, isOwner], "Rewards");
-    safeCall(originals.tipMenu, [routedBody, isOwner], "Tip Menu");
+    safeCall(originals.tipMenu, [routedBody, isOwner, username], "Tip Menu");
+    if (command === "!supportstats") safeCall(LBC.tipSupport.show, [username], "Room Support");
     safeCall(originals.announcements, [routedBody, isOwner], "Announcements");
     safeCall(originals.customAnnouncement, [routedBody, isOwner, username], "Custom Announcements");
     safeCall(originals.guidance, [routedBody, username], "Player Guidance");
@@ -2599,13 +2718,6 @@ var LBC = (function () {
     return String(value || "someone")
       .replace(/[^a-zA-Z0-9_-]/g, "")
       .slice(0, 25) || "someone";
-  }
-
-  function cleanText(value) {
-    return String(value || "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 100);
   }
 
   function normalize(value) {
@@ -4596,7 +4708,6 @@ var LBC = (function () {
   var LOYALTY_KEY = "lbc_ab_loyalty_activity_v1";
   var SESSION_PREFIX = "lbc_ab_watch_session_";
   var VIP_KEY = "lbc_ab_vip_members_v1";
-  var TIP_DEDUPE_KEY = "lbc_ab_vip_tip_dedupe_v1";
   var WATCH_INTERVAL_SECONDS = 300;
   var CHAT_COOLDOWN_SECONDS = 600;
   var DAILY_VISIT_POINTS = 2;
@@ -4659,8 +4770,7 @@ var LBC = (function () {
     LBC.runtime.kvSet(sessionKey,"");
     var sessionState=activity(); sessionState.sessions=sessionState.sessions.filter(function(x){return x!==k;}); write(LOYALTY_KEY,sessionState);
     var elapsed=Math.max(0,Math.min(86400,Math.floor(Date.now()/1000)-started));
-    var watchInterval=300;
-    var intervals=Math.floor(elapsed/watchInterval);
+    var intervals=Math.floor(elapsed/WATCH_INTERVAL_SECONDS);
     if(intervals>0) {
       var watchPoints=Math.max(0,Math.min(20,Math.floor(Number(LBC.getSetting("watchPointsPerFiveMinutes", WATCH_POINTS_PER_INTERVAL))||0)));
       var points=Math.min(5760,intervals*watchPoints);

@@ -1,5 +1,11 @@
 # Changelog
 
+## Show-day readiness
+
+- Connected the saved chat menu to the native tip dialog with opt-in private exact-price notices. Preserved anonymous tips and separated room support from free-play points.
+- Protected stored tip totals and menus on read failures, froze paused and ended targets, rejected late timed-goal progress, and made goal notices follow a successful save.
+- Corrected the **User Leave** deployment mapping, removed unused code, escaped relay diagnostics, and stopped paired game entries from replacing the tip card in OBS. A timed card clears if its closing event does not arrive.
+
 ## AFTERHOURS broadcast effects
 
 - Added phase labels, a deadline-driven countdown line, a clear Host B handoff, and separate motion cues for a tally, a couple reveal, and an opened envelope. Animation stays inside the card and respects reduced motion.

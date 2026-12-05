@@ -3,6 +3,7 @@
  * Chaturbate SDK access stays in event handlers, never Shared Code.
  */
 LBC.setRuntime({
+  roomOwner: $room.owner,
   emitOverlay: function (name, data) { if (typeof $overlay !== "undefined") $overlay.emit(name, data); },
   kvGet: function (key, fallback) { return $kv.get(key, fallback); },
   kvSet: function (key, value, ttlSeconds) { try { if (typeof ttlSeconds === "number" && ttlSeconds > 0) return $kv.set(key, value, ttlSeconds); return $kv.set(key, value); } catch (err) { return false; } },

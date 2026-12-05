@@ -5,7 +5,7 @@ let storage;
 try { storage = window.localStorage; } catch {}
 const room = createRoom(native, { storage });
 const byId = id => document.getElementById(id);
-const narrow = matchMedia("(max-width: 760px)");
+const narrow = window.matchMedia("(max-width: 760px)");
 const titles = Object.fromEntries(games.map(game => [game.id, game.title]));
 const title = byId("hero-title");
 const message = byId("message");

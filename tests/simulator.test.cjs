@@ -8,7 +8,7 @@ const sourceRoot = join(__dirname, "..", "chaturbate");
 const shared = readFileSync(join(sourceRoot, "shared_code.js"), "utf8");
 const handlers = Object.fromEntries([
   "app_start", "app_stop", "broadcast_panel_update", "callback",
-  "chat_message", "tip_received", "user_enter", "user_exit"
+  "chat_message", "tip_dialog_open", "tip_received", "user_enter", "user_leave"
 ].map(name => [name, readFileSync(join(sourceRoot, "handlers", name + ".js"), "utf8")]));
 
 const ROUND_KEY = "lbc_afterhours_game_state";
@@ -20,6 +20,7 @@ function room(initial = [], testModule = "", settings = {}) {
   const timers = new Map();
   const notices = [];
   const panels = [];
+  const tipOptions = [];
   const overlay = [];
   let reloads = 0;
   let now = 1700000000000;
@@ -55,7 +56,8 @@ function room(initial = [], testModule = "", settings = {}) {
         owner: "host",
         sendNotice(message, options = {}) { notices.push({ message, to: options.toUsername }); },
         reloadPanel() { reloads++; },
-        setPanelTemplate(template) { panels.push(template); }
+        setPanelTemplate(template) { panels.push(template); },
+        setTipOptions(options) { tipOptions.push(options); }
       },
       $callback: {
         label: data.label,
@@ -75,14 +77,14 @@ function room(initial = [], testModule = "", settings = {}) {
   }
 
   return {
-    store, notices, timers, panels, overlay, event,
+    store, notices, timers, panels, tipOptions, overlay, event,
     reloads: () => reloads,
     round: () => JSON.parse(store.get(ROUND_KEY) || "null"),
     chat(body, username = "host") {
       event("chat_message", { $message: { body }, $user: { username, isOwner: username === "host" } });
     },
     join(username) { event("user_enter", { $user: { username } }); },
-    leave(username) { event("user_exit", { $user: { username } }); },
+    leave(username) { event("user_leave", { $user: { username } }); },
     tip(username, tokens, isAnon = false) {
       event("tip_received", { $user: { username }, $tip: { tokens, isAnon } });
     },
@@ -290,6 +292,102 @@ test("a room goal and an After Hours round share one panel update", () => {
   sim.chat("!game", "alice");
   assert.equal(sim.notices.at(-1).to, "alice");
   assert.equal(sim.notices.at(-1).message.includes(sim.round().scrambled), true);
+});
+
+test("the opt-in tip dialog and private requests share the saved price menu", () => {
+  const sim = room();
+  sim.chat("/ab menu add 50 Dirty pickup line");
+  sim.event("tip_dialog_open");
+  assert.equal(sim.tipOptions.length, 0);
+  sim.chat("/ab menu requests on", "alice");
+  sim.event("tip_dialog_open");
+  assert.equal(sim.tipOptions.length, 0);
+
+  sim.chat("/ab menu requests on");
+  sim.event("tip_dialog_open");
+  assert.equal(sim.tipOptions.at(-1).options[0].label, "50 tokens · Dirty pickup line");
+  sim.chat("!tipmenu", "alice");
+  assert.equal(sim.notices.at(-1).to, "alice");
+  assert.match(sim.notices.at(-1).message, /Dirty pickup line/);
+
+  sim.tip("alice", 49);
+  assert.equal(sim.notices.filter(n => /TIP MENU MATCH/.test(n.message)).length, 0);
+  sim.tip("alice", 50);
+  sim.tip("bob", 50, true);
+  const requests = sim.notices.filter(n => /TIP MENU MATCH/.test(n.message));
+  assert.equal(requests.length, 2);
+  assert.ok(requests.every(n => n.to === "host"));
+  assert.match(requests[0].message, /alice.*Dirty pickup line/);
+  assert.match(requests[1].message, /Anonymous supporter.*Dirty pickup line/);
+  assert.doesNotMatch(requests[1].message, /bob/);
+  assert.equal(sim.points("alice"), 0);
+
+  sim.chat("/ab menu requests off");
+  sim.event("tip_dialog_open");
+  assert.equal(sim.tipOptions.length, 1);
+  sim.tip("alice", 50);
+  assert.equal(sim.notices.filter(n => /TIP MENU MATCH/.test(n.message)).length, 2);
+});
+
+test("tip and menu read failures preserve saved data and do not promise a write", () => {
+  const sim = room();
+  const supportKey = "lbc_m2_tip_stats";
+  const menuKey = "lbc_m2_tip_menu";
+  sim.tip("alice", 20);
+  sim.failReads(supportKey);
+  sim.tip("alice", 90);
+  sim.failReads(null);
+  assert.equal(JSON.parse(sim.store.get(supportKey)).totalTokens, 20);
+  assert.ok(sim.notices.some(n => n.to === "host" && /could not be added/.test(n.message)));
+
+  sim.chat("/ab menu add 50 Saved request");
+  sim.failReads(menuKey);
+  sim.chat("/ab menu add 75 New request");
+  assert.match(sim.notices.at(-1).message, /temporarily unavailable/);
+  sim.failReads(null);
+  sim.failWrites(menuKey);
+  sim.chat("/ab menu clear");
+  assert.match(sim.notices.at(-1).message, /Could not save/);
+  assert.equal(JSON.parse(sim.store.get(menuKey))[0].label, "Saved request");
+
+  const settingsKey = "lbc_ab_panel_control_settings_v1";
+  sim.chat("/ab menu requests on");
+  sim.failReads(settingsKey);
+  sim.chat("/ab menu requests off");
+  assert.match(sim.notices.at(-1).message, /Could not save/);
+  assert.equal(JSON.parse(sim.store.get(settingsKey)).tipMenuRequestsEnabled, true);
+});
+
+test("goals freeze while paused, advance only on saved completion, and reject late progress", () => {
+  const sim = room();
+  const key = "lbc_m2_room_goal";
+  sim.chat("/ab goal timed 100 1 First stage");
+  sim.chat("/ab goal queue 200 Second stage");
+  const originalDeadline = sim.timers.get("ab_goal_deadline");
+  sim.failWrites(key);
+  sim.chat("/ab goal pause");
+  assert.equal(sim.timers.get("ab_goal_deadline"), originalDeadline);
+  assert.doesNotMatch(sim.notices.at(-1).message, /Goal paused/);
+  sim.failWrites(null);
+  sim.tip("alice", 10);
+  sim.chat("/ab goal pause");
+  sim.tip("alice", 90);
+  sim.chat("!goal", "alice");
+  assert.match(sim.notices.at(-1).message, /PAUSED · 10 \/ 100/);
+  sim.chat("/ab goal resume");
+  sim.advance(61);
+  sim.tip("alice", 100);
+  assert.equal(JSON.parse(sim.store.get(key)).lastCompleted.reason, "expired");
+  sim.chat("!goal", "alice");
+  assert.match(sim.notices.at(-1).message, /LIVE · 0 \/ 200/);
+
+  sim.failWrites(key);
+  sim.tip("alice", 200);
+  assert.equal(sim.notices.filter(n => /GOAL REACHED/.test(n.message)).length, 0);
+  sim.failWrites(null);
+  sim.tip("alice", 1);
+  assert.equal(sim.notices.filter(n => /GOAL REACHED/.test(n.message)).length, 1);
+  assert.equal(JSON.parse(sim.store.get(key)).completed, true);
 });
 
 test("timeout retries the same round after a transient write failure", () => {
@@ -791,7 +889,7 @@ test("Codebreaker emits a public-safe start and only a confirmed result", () => 
   assert.match(sim.notices.at(-1).message, /Games entered: 1 · Wins: 1/);
 });
 
-test("User Exit awards a completed watch interval once", () => {
+test("User Leave awards a completed watch interval once", () => {
   const sim = room();
   sim.restart();
   sim.join("alice");

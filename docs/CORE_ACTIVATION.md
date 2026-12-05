@@ -38,10 +38,11 @@ Use the exact source file for each matching event. Do not paste the handler file
 | App Stop | 'chaturbate/handlers/app_stop.js' | App-stop lifecycle handler |
 | Broadcast Panel Update | 'chaturbate/handlers/broadcast_panel_update.js' | Renders the native three-row room status panel |
 | Tip Received | 'chaturbate/handlers/tip_received.js' | Tip accounting, goals, VIP, analytics and acknowledgements |
+| Tip Dialog Open | 'chaturbate/handlers/tip_dialog_open.js' | Opt-in native tip menu. Requires the app’s **Tip options** permission |
 | User Enter | 'chaturbate/handlers/user_enter.js' | Welcome, visit analytics and loyalty session start |
-| User Exit | 'chaturbate/handlers/user_exit.js' | Closes the viewer's loyalty session |
+| User Leave | 'chaturbate/handlers/user_leave.js' | Closes the viewer's loyalty session |
 
-**Important:** User Exit is a required tab in this build. The file exists in the repository, but it must be added to the matching portal event tab manually.
+**Important:** Paste `user_leave.js` into **User Leave** for viewing-time credit. Earlier packages named this file `user_exit.js`.
 
 ## Upload order
 

@@ -32,9 +32,11 @@ The **Reward shelf** lets simulated viewers request demo videos or albums with B
 
 ## Testbed deployment
 
+For the pre-show smoke test, two-host cue sheet, and sample tip menu, see [Show-day setup](docs/SHOW_DAY.md).
+
 1. Use an isolated V2 app in the Developer Portal and record the source commit being deployed.
-2. Paste `chaturbate/shared_code.js` into **Shared Code**. Paste each file under `chaturbate/handlers/` into its matching event tab. Use **Chat Message** for `chat_message.js` and **Broadcast Panel Update** for `broadcast_panel_update.js`.
-3. Save and install the draft in Testbed. Grant **Broadcast panel** to verify the native panel. Exercise chat with that permission disabled as well.
+2. Paste `chaturbate/shared_code.js` into **Shared Code**. Paste each file under `chaturbate/handlers/` into its matching event tab. Use **Chat Message** for `chat_message.js`, **User Leave** for `user_leave.js`, and **Tip Dialog Open** for `tip_dialog_open.js`.
+3. Save and install the draft in Testbed. Grant **Broadcast panel** to verify the native panel and **Tip options** for the tip dropdown. Exercise chat with the permissions disabled as well.
 4. Run the [Testbed checklist](docs/TESTING.md) with a broadcaster and two viewer accounts. Record the result and device details before seeking approval for a live release.
 
 ## Stream rehearsal
@@ -50,4 +52,4 @@ Use `node preview/build.mjs /path/to/dist` to package the browser preview and ov
 - [Roadmap](docs/ROADMAP.md) and [ideas and opportunities](docs/IDEAS_AND_OPPORTUNITIES.md)
 - [Changelog](docs/CHANGELOG.md) and [testing record](docs/TESTING.md)
 
-Games are free to join. Internal points have no monetary value. Tips support the room and its goals. The visual identity is an underground zine with black, off-white, and muted red.
+Games are free to join. Internal points have no monetary value. Tips support the room and its goals. The broadcast graphics use smoked black, hot pink, and acid green.

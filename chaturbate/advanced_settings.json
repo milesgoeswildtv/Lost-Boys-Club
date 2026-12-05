@@ -81,7 +81,7 @@
   },
   "tip_menu_controls": {
     "type": "fieldset",
-    "title": "Tip Menu Display",
+    "title": "Tip Menu & Requests",
     "collapsible": true,
     "collapsed": false,
     "settings": {
@@ -90,6 +90,12 @@
         "title": "Show informational tip menu",
         "description": "Toggle !tipmenu and !menu display.",
         "default": true
+      },
+      "tipMenuRequestsEnabled": {
+        "type": "boolean",
+        "title": "Enable native tip menu requests",
+        "description": "Show menu choices in the tip dialog and privately flag exact-price tips for review.",
+        "default": false
       },
       "tipMenuTitle": {
         "type": "string",

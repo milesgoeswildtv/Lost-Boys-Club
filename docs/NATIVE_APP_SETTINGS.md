@@ -20,7 +20,8 @@ GitHub does not synchronize this manifest into the Developer Portal. Saving this
 - **Viewing points per 5 minutes** — points per completed viewing interval; zero disables this earning source.
 - **Meaningful chat points** — points per qualifying message; zero disables this earning source.
 - **Meaningful chat cooldown** — minutes between eligible chat awards.
-- **Show informational tip menu**, **heading**, and **footer** — changes the public `!tipmenu` / `!menu` display without changing saved menu entries.
+- **Show informational tip menu**, **heading**, and **footer** — controls the `!tipmenu` / `!menu` reply to each viewer. The broadcaster can post it to the room with `/ab menu show`.
+- **Enable native tip menu requests** — exposes the saved choices in the tip dialog and privately flags exact-price tips to the broadcaster. It defaults off. `/ab menu requests on|off` overrides this setting. The dropdown needs **Tip options** permission and the viewer enters the listed token amount.
 - **Announcement interval** — controls the cadence for the existing rotating announcement scheduler (5–1,440 minutes); announcements remain off until enabled through the existing owner control.
 - **Enable free giveaways** — gates viewer status and entry commands while preserving any active giveaway and entries; broadcaster controls remain available.
 - **Enable viewer queue** and **maximum waitlist size** — gates viewer queue interactions and caps queue capacity without deleting stored queue entries or bookings.

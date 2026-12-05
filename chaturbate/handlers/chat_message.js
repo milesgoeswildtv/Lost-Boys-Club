@@ -18,36 +18,3 @@ LBC.setRuntime({
 
 // AFTERDARK BROTHERHOOD — Chat Message
 LBC.onChatMessage($message.body, $user.username, $user.isOwner);
-
-var rawBody = String($message.body || "").trim();
-var body = rawBody.toLowerCase();
-
-if (body === "!supportstats") {
-  var stats = { totalTokens: 0, tipCount: 0, largestTokens: 0, largestName: "" };
-  try {
-    var rawStats = $kv.get("lbc_m2_tip_stats", "");
-    if (rawStats) stats = JSON.parse(rawStats);
-  } catch (err) {
-    // Keep the public command safe if stored stats are malformed.
-  }
-
-  var totalTokens = Number(stats.totalTokens) || 0;
-  var tipCount = Number(stats.tipCount) || 0;
-  var largestTokens = Number(stats.largestTokens) || 0;
-  var largestName = String(stats.largestName || "No record yet");
-
-  $room.sendNotice(
-    "🖤 AFTERDARK BROTHERHOOD — ROOM SUPPORT\n" +
-    "Total support: " + totalTokens + " tokens\n" +
-    "Tips received: " + tipCount + "\n" +
-    "Biggest single tip: " + largestTokens + " tokens" +
-    (largestTokens ? " — " + largestName : "")
-  );
-}
-
-// Refresh the native panel only for commands that can change game state.
-if (/^\s*(\/ab\s+(start|stop)|!guess\s+\d{1,3}|\/ab\s+goal|\/ab\s+rewards|\/ab\s+points|!redeem\s+\d+)\s*$/i.test(rawBody)) {
-  $room.reloadPanel();
-}
-
-// All room systems, loyalty commands, and games are routed once by LBC.onChatMessage.

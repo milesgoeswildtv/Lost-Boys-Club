@@ -57,3 +57,9 @@ The 62-scenario suite checks free-play funding, private claims, host-only review
 The simulator checks phase duration, overlay resend after restart, and clue progress without changing the deadline. Chromium rehearsal checks the native overlay alongside the relay at 720p and 1080p, the tour on a phone-sized viewport, reduced motion, resend without a second entrance, and old cue rejection. It also verifies that the relay continues showing tip alerts in the paired scene and that its game window is available with the default URL. Verify the native events and both browser sources together in the Chaturbate [Testbed rehearsal](STREAM_REHEARSAL.md).
 
 The Coming Up simulator case checks broadcaster authorization, title-only output, active-game protection, and queue preservation. The Chromium rehearsal checks expiry, replacement by the next round, and loading and expiring a slate in the secondary overlay tab.
+
+## Show-day verification
+
+The app simulator covers the opt-in native menu, exact-price matching, anonymous identity handling, private notices, and rejected storage operations. Goal tests exercise pause, late tips, queue advancement, and a failed completion write. Chromium confirms the paired relay keeps the tip card when vote events arrive, diagnostics render as text, and a timed game card clears if its closing event does not arrive. Static lint checks the production JavaScript for undeclared names and unused local code.
+
+The hosted relay reported HTTP 400 from its upstream feed and zero overlay clients when checked. Its hosted overlay did not include paired mode. Those readings do not establish whether a newly connected source will recover. The signed-in Chaturbate Testbed run and the broadcaster’s OBS check remain open. Use [the pre-show checklist](SHOW_DAY.md) to record the result.

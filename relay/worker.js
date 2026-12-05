@@ -210,7 +210,7 @@ export function normalizeChaturbateEvent(event) {
     }[tier];
     return { type: "tip", data: {
       eyebrow: tierCopy.eyebrow,
-      title: anonymous ? "✦ A MYSTERY TIP LANDED ✦" : "✦ " + name + " SENT SUPPORT ✦",
+      title: anonymous ? "✦ A MYSTERY TIP LANDED ✦" : "✦ " + (name || "A VIEWER") + " SENT SUPPORT ✦",
       message: tokens.toLocaleString("en-US") + " TOKENS · THE AFTERDARK FEELS THAT ONE.",
       tokens,
       username: anonymous ? "" : name,
@@ -284,6 +284,7 @@ export function normalizeChaturbateEvent(event) {
     for (const [pattern, game, action] of submissions) {
       if (pattern.test(lower)) return {
         type: "notification", data: {
+          kind: "game_entry",
           eyebrow: game, title: name.toUpperCase() + " · " + action,
           message: "A player submission was received.", duration: 3200
         }
@@ -298,7 +299,7 @@ export function normalizeChaturbateEvent(event) {
   }
   return null;
 }
-function clean(value) { return String(value || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 25) || "A VIEWER"; }
+function clean(value) { return String(value || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 25); }
 function constantTimeEqual(a, b) {
   if (a.length !== b.length) return false;
   let diff = 0;

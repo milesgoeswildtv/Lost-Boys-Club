@@ -12,12 +12,12 @@ Baseline `ec4b95f` on `main` contained one Shared Code script, seven event tabs,
 | Guess the Number and scoreboard | Simulation covers saved rounds, original deadlines, stale callbacks, late entries, and retryable scoreboard and winner credits. Testbed pending. |
 | Higher or Lower and Couple Trivia | Authored legacy modules. Full play, recovery, and scoring regressions remain open. |
 | Below-camera panel | Authored as a native template. The branch renders active AFTERHOURS information and retains a goal row when configured. Desktop and mobile Testbed pending. |
-| Tip totals, acknowledgment, and room goals | Authored. Simulation covers equal-value anonymous tips, aggregate totals, and acknowledgment cooldown. Sequential-goal behavior, real tip identity, and replay guarantees remain open. |
-| Viewer recognition | Authored welcome with simulated repeat-join cooldown. Source has no departure handler. Long-term progression and configurable public recognition are candidates. |
+| Tip totals, acknowledgment, and room goals | Simulation covers equal anonymous tips, aggregate totals, acknowledgment cooldown, timed stage changes, paused progress, late tips, and rejected writes. Real tip identity and concurrent delivery remain Testbed checks. |
+| Viewer recognition | Source has welcome and User Leave handlers. Simulation covers repeat-join cooldown and one credit for a completed viewing interval. Verify actual User Leave delivery in Testbed. |
 | Loyalty | Points, reward catalog, requests, and host review. Simulated debits and refunds resume after interrupted writes. The queue preserves unreviewed requests, reads the prior storage format, and rejects ambiguous duplicate IDs during review. Real callback and KV behavior remain unverified. |
 | AFTERHOURS winner credit | Pending outcomes resume after restart or storage errors in simulation. The viewer profile records the confirmation alongside credit. Parallel platform events and older game settlement remain unverified. |
-| Tip menu and announcements | Authored chat commands and scheduled announcements. End-to-end regression coverage is pending. |
+| Tip menu and announcements | The saved tip menu serves private chat replies and can populate Chaturbate’s tip dialog. Simulation verifies the opt-in switch, owner-only exact-price match notices, and anonymous tips. The native dropdown and scheduled announcements need Testbed verification. |
 | One Word Story, Afterdark Dare Deck, Caption Clash | Preserved from the richer stream branch. The simulator covers start and stop for all three. A fresh event can now stop a saved round. |
-| Native broadcast overlay | Codebreaker sends a public, answer-free start and the official result after settlement. The existing relay overlay is preserved. Platform overlay and encoder verification are pending. |
+| Native broadcast overlay | Codebreaker and the default four couple games emit public-safe game cards. The new relay source can suppress per-vote popups in paired mode. Browser rehearsal passed. Chaturbate Testbed and OBS verification are pending. |
 | Community and progression | House Vault, Duo Relay, XP, an achievement badge, and the Season Passport are playable in the browser preview. Native deployment is pending. |
 | Native shortcuts | Planned candidate. |
